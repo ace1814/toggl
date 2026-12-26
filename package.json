@@ -3,6 +3,10 @@
   "private": true,
   "scripts": {
     "test": "node tests/walk.mjs 1440 light && node tests/paths.mjs",
-    "deploy": "npx wrangler pages deploy prototype --project-name extra-work-concept --branch main"
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

@@ -2,7 +2,7 @@
 
 A clickable prototype of one idea for freelancers who use Toggl. A client asks for something new, the freelancer marks it as included or extra, the client says yes from a link, and the approved work lands on the invoice.
 
-**Try it:** https://extra-work-concept.pages.dev
+**Try it:** https://extra-work-concept.reacharpit1801.workers.dev
 
 This is an unofficial concept by a designer. It isn't made or endorsed by Toggl. The Toggl name, logos and icons belong to Toggl. The people, prices and dates are made up, and nothing you do in the prototype is sent anywhere.
 
@@ -32,12 +32,13 @@ npm test
 To test the live site instead:
 
 ```bash
-SITE=https://extra-work-concept.pages.dev/ npm test
+SITE=https://extra-work-concept.reacharpit1801.workers.dev/ npm test
 ```
 
 ## Put a new version online
 
 ```bash
+npm ci
 npm run deploy
 ```
 

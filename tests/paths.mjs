@@ -5,7 +5,7 @@ const url = process.env.SITE || "file://" + new URL("..", import.meta.url).pathn
 const b = await chromium.launch({ executablePath: "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", headless: true });
 const A = (a, v) => `[data-a="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`), errs = [];
 const run = async (name, step, fn) => {
-  const c = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(3000); p.on("pageerror", (e) => errs.push(name + ": " + e.message));
+  const c = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(3000); p.setDefaultNavigationTimeout(20000); p.on("pageerror", (e) => errs.push(name + ": " + e.message));
   const t = { p, click: (q) => p.locator(q).first().click(), has: async (x) => (await p.locator("body").innerText()).includes(x), ok: (n, v) => console.log(`${v ? "ok  " : "FAIL"} ${name}: ${n}`) };
   try { await p.goto(url + "#" + step); await p.waitForTimeout(200); await fn(t); } catch (e) { console.log(`FAIL ${name} stopped: ${e.message.split("\n")[0]} ${e.message.match(/waiting for .*/)?.[0] || ""}`); }
   await c.close();

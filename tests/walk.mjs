@@ -4,7 +4,7 @@ const { chromium } = createRequire(new URL("../design-system/package.json", impo
 const W = +(process.argv[2] || 1440), theme = process.argv[3] || "light", root = new URL("..", import.meta.url).pathname, site = process.env.SITE || "file://" + root + "prototype/index.html";
 const b = await chromium.launch({ executablePath: "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", headless: true });
 const p = await b.newPage({ viewport: { width: W, height: W < 800 ? 840 : 900 }, colorScheme: theme });
-p.setDefaultTimeout(4000);
+p.setDefaultTimeout(4000); p.setDefaultNavigationTimeout(20000);
 const errs = [], out = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 const click = (q) => p.locator(q).first().click(), A = (a, v) => `[data-a="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`);
 const check = (n, ok) => out.push(`${ok ? "ok  " : "FAIL"} ${n}`), has = async (t) => (await p.locator("body").innerText()).includes(t);

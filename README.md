@@ -11,9 +11,12 @@ This is an unofficial concept by a designer. It isn't made or endorsed by Toggl.
 Extra work copies how Expenses already works, so there is no new kind of page to learn.
 
 - **Bill, Extra work:** every request from every client in one list, one step before Invoices.
-- **Project, Settings:** "What's included" sits under Estimate, and "Add extra work" sits under "Add expense".
+- **Project, Billable:** the price stays where Toggl already keeps it, as an hourly rate or a fixed fee.
+- **Project, Milestones:** Toggl's name and due date, plus two new optional fields, rounds of changes and amount. A request belongs to a milestone, and its rounds say what is included.
+- **After a yes:** the extra becomes a milestone tagged Extra, with its own task. Its price goes on top of the fee.
+- **Project, Settings:** "Add extra work" sits under "Add expense".
 - **Project header:** a Client page button beside Invite.
-- **Invoices, Uninvoiced work:** approved extras and gifts wait here for the next invoice.
+- **Invoices, Uninvoiced work:** finished milestones, approved extras and gifts wait here. The fee is charged by ticking milestones.
 
 Press "Show what's new" in the prototype to see these parts outlined.
 

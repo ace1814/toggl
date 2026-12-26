@@ -7,15 +7,12 @@ let lastKey = "", flashTimer;
 
 const PAGES = { timer: timerPage, projects: projectsPage, project: projectPage, tasks: tasksPage, clients: clientsPage, reports: reportsPage, invoices: invoicesPage, newinvoice: newInvoicePage, invoice: invoicePage, timeline: () => stub("Timeline"), members: () => stub("Members"), approvals: () => stub("Approvals"), timeoff: () => stub("Time off"), capacity: () => stub("Capacity"), expenses: expensesPage, extra: extraPage };
 
-const agreeDraft = (p) => { const a = p.agreement, demo = p.id === "cafe" && !a; return { p: p.id, hours: String(a?.hours || p.est || ""), rounds: String(a?.rounds ?? 2), rate: String(a?.rate || p.rate), left: a?.left || (demo ? "Table booking form" : ""), contract: a?.contract || (demo ? "drive.example/olive-cafe-contract" : "") }; };
+const msDraft = (p, f) => { const n = milestones(p).filter((x) => !x.extra).length; return f ? { id: f.id, name: f.name, due: f.due, rounds: String(f.rounds), amount: String(f.amount || "") } : { id: null, name: "", due: addDays(today(), 14 * (n + 1)), rounds: "2", amount: "" }; };
 
 function draw() {
-  // Nothing agreed yet: the New extra work panel asks for it first.
-  const q = S.ui.sheet?.kind === "sort" && project(req().p);
-  if (q && !q.agreement && !(S.ui.agree?.sheet && S.ui.agree.p === q.id)) S.ui.agree = { ...agreeDraft(q), sheet: true };
   const a = document.activeElement, mark = a && a !== document.body ? (a.id ? "#" + CSS.escape(a.id) : a.dataset?.a ? `[data-a="${a.dataset.a}"]` + (a.dataset.v !== undefined ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "") : "") : "";
   let sel = null; try { sel = [a.selectionStart, a.selectionEnd]; } catch {}
-  const key = [S.view, S.step, S.route.page, S.route.id, S.route.tab, S.ui.sheet?.kind, S.ui.sheet?.id, S.ui.sheet?.page, !!S.ui.agree?.sheet, S.ui.inv?.step].join();
+  const key = [S.view, S.step, S.route.page, S.route.id, S.route.tab, S.ui.sheet?.kind, S.ui.sheet?.id, S.ui.sheet?.page, S.ui.inv?.step].join();
   const tops = key === lastKey ? [".x-main", ".x-sheet .ta-sheet__body", ".c-wrap"].map((q) => [q, $(q)?.scrollTop]) : [];
   if (S.route.page === "project" && !cur()) S.route = { page: "projects" };
   document.body.classList.toggle("marks", S.marks);
@@ -30,8 +27,10 @@ function draw() {
   if (o && opened) ($(".x-dialog input,.x-dialog textarea", over) || $(".x-sheet [data-focus]", over) || $(".x-sheet input:not(.x-name),.x-sheet button", over))?.focus({ preventScroll: true });
   else if (mark) { const e = $(mark); if (e) { e.focus({ preventScroll: true }); try { if (sel?.[0] != null) e.setSelectionRange(...sel); } catch {} } }
   if (key !== lastKey) { const t = $(".x-tabs"), c = t?.querySelector("[aria-current]"); if (c && t.scrollWidth > t.clientWidth) t.scrollLeft = c.offsetLeft - t.offsetLeft - 40; }
-  if (S.ui.agree && !S.ui.agree.sheet && !draw.form) $(".x-incform")?.closest("section").scrollIntoView({ block: "nearest" });
-  draw.form = !!S.ui.agree;
+  const form = S.ui.ms ? "ms" + S.ui.ms.id : S.ui.bill ? "bill" : "";
+  if (form && form !== draw.form && !o) { const e = $(S.ui.ms ? ".x-msform" : ".x-money"); e?.closest("section").scrollIntoView({ block: "nearest" }); e?.querySelector("input")?.focus({ preventScroll: true }); }
+  draw.form = form;
+  if (draw.show) { $(draw.show)?.scrollIntoView({ block: "nearest" }); draw.show = null; }
   lastKey = key; draw.dlg = !!S.ui.dialog;
   tick(); save();
   if (location.hash !== "#" + STEPS[S.step].id && (S.step || location.hash)) location.hash = STEPS[S.step].id;
@@ -43,7 +42,7 @@ const flash = (t) => { flashBox.textContent = t; flashBox.classList.add("is-on")
 const hush = () => flashBox.classList.remove("is-on");
 const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); flash(ok); } catch { flash("Shared. Your browser blocked copying, so select the text to copy it."); } };
 const go = (page, id, tab) => { S.route = { page, id, tab }; S.ui = {}; };
-const closeSheet = () => { if (S.ui.dialog) return (S.ui.dialog = null); const r = req(); if (r?.status === "draft" && !r.items.length && !r.text.trim()) S.requests = S.requests.filter((x) => x !== r); S.ui.sheet = null; if (S.ui.agree?.sheet) S.ui.agree = null; };
+const closeSheet = () => { if (S.ui.dialog) return (S.ui.dialog = null); const r = req(); if (r?.status === "draft" && !r.items.length && !r.text.trim()) S.requests = S.requests.filter((x) => x !== r); S.ui.sheet = null; };
 
 const acts = {
   noop() {}, go: (v) => go(v), side() { if (innerWidth > 940) S.hide = !S.hide; else S.ui.side = !S.ui.side; },
@@ -59,12 +58,17 @@ const acts = {
   track(v) { startTimer(phaseName(cur(), v), S.route.id, v); go("timer"); },
   startitem(v) { const { i, p } = findItem(v); startTimer(i.t, p.id, i.id); S.pop = null; S.notes.forEach((n) => (n.read = n.item === v || n.read)); go("timer"); },
   plan(v) { const { p } = findItem(v); S.pop = null; go("project", p.id, "tasks"); openDialog("move|" + v); },
-  task(v) { const [n, k] = v.split("|").map(Number), t = cur().phases[n].tasks[k]; t.done = !t.done; if (t.done && cur().phases[n].status === "todo") cur().phases[n].status = "doing"; statusChanged(cur()); },
-  status(v) { const [id, s] = v.split("|"), p = cur(); setStatus(p, p.phases.find((f) => f.id === id), s); S.ui.menu = null; if (p.page.live) flash(p.page.mode === "auto" ? `${contact(p)}’s page is updated too` : `${contact(p)} sees this when you update the page`); },
-  round() { roundDone(cur()); flash(`${cur().rounds.used} of ${cur().agreement.rounds} rounds used`); },
-  quiet(v) { cur().quiet = v; }, phases(v) { addPhases(project(v)); },
+  task(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id), t = f.tasks[+k]; t.done = !t.done; if (t.done && f.status === "todo") f.status = "doing"; statusChanged(cur()); },
+  status(v) { const [id, s] = v.split("|"), p = cur(); setStatus(p, p.phases.find((f) => f.id === id), s); S.ui.menu = null; if (p.page.live && p.phases.find((f) => f.id === id).ms) flash(p.page.mode === "auto" ? `${contact(p)}’s page is updated too` : `${contact(p)} sees this when you update the page`); },
+  round(v) { const p = cur(), f = p.phases.find((x) => x.id === v); roundDone(p, f); flash(`${f.used} of ${f.rounds} rounds used on ${f.name}`); },
+  quiet(v) { cur().quiet = v; }, mstasks(v) { tasksFromMilestones(project(v)); },
+  msadd() { S.ui.ms = msDraft(cur()); }, msedit(v) { S.ui.ms = msDraft(cur(), cur().phases.find((f) => f.id === v)); }, mscancel() { S.ui.ms = null; },
+  msfill(v) { fillMilestones(project(v)); S.ui.ms = null; draw.show = ".x-mspanel"; }, msdrop(v) { const p = cur(); dropMilestone(p, p.phases.find((f) => f.id === v)); S.ui.ms = null; flash("Milestone removed"); },
+  mssave() { const e = S.ui.ms, p = cur(); if (!e.due) { flash("Pick a due date first."); return false; } if (e.id) editMilestone(p, p.phases.find((f) => f.id === e.id), e); else changeTerms(p, () => addMilestone(p, e)); S.ui.ms = null; draw.show = ".x-mspanel"; if (p.page.live) flash(pending(p).length ? `Saved. ${contact(p)} sees the change when you update the page.` : "Saved"); },
+  billedit() { const p = cur(); S.ui.bill = { kind: hasFee(p) || p.id === "cafe" ? "fee" : p.billing, fee: String(p.fee || (p.id === "cafe" ? 2000 : "")), rate: String(p.rate) }; }, billkind(v) { S.ui.bill.kind = v; }, billcancel() { S.ui.bill = null; },
+  billsave() { setBilling(cur(), S.ui.bill); S.ui.bill = null; },
   dialog: (v) => openDialog(v), close: closeSheet, dgtell() { S.ui.dialog.v.tell = !S.ui.dialog.v.tell; },
-  newreq(v) { const r = { id: uid(), p: v || (S.projects.find((p) => p.agreement) || S.projects[0]).id, source: "Added by you", status: "draft", at: S.now, items: [], text: S.step === 6 && !STEPS[6].goal() ? "so sorry, last one I promise!! we changed two dishes, can you swap those photos? we open saturday" : "" }; S.requests.unshift(r); S.ui.sheet = { kind: "sort", id: r.id, page: "list" }; },
+  newreq(v) { const r = { id: uid(), p: v || (S.projects.find((p) => milestones(p).length) || S.projects[0]).id, source: "Added by you", status: "draft", at: S.now, items: [], text: S.step === 6 && !STEPS[6].goal() ? "so sorry, last one I promise!! we changed two dishes, can you swap those photos? we open saturday" : "" }; S.requests.unshift(r); S.ui.sheet = { kind: "sort", id: r.id, page: "list" }; },
   sort(v) { S.ui.sheet = { kind: "sort", id: v, page: "list" }; },
   split(v) { const r = req(), p = project(r.p); let L = r.text.split(/\n+/).map((t) => t.replace(/^[\s•*–-]+/, "").trim()).filter(Boolean); if (L.length === 1) { const m = [...L[0].matchAll(/\b(?:can|could|would) (?:you|we) (?:please |also )?([^?.!]+)/gi)].map((x) => x[1].trim()); if (m.length) L = m; } if (!L.length) { flash("Type or paste what they asked for first."); return false; } r.items = L.slice(0, 12).map((t) => newItem(cap(t).slice(0, 80), p)); },
   additem() { const r = req(); r.items.push(newItem("New request", project(r.p))); },
@@ -80,9 +84,7 @@ const acts = {
   call(v) { const { p } = findItem(v); approve(v, contact(p), "call"); flash("Approved on a call. The date is saved and shows on the page."); },
   view(v) { S.view = v; S.ui = {}; hush(); }, copylink() { copy("https://" + pageLink(cur()), "Link copied"); return false; },
   updatepage() { sendPage(cur()); flash(`${contact(cur())}’s page is up to date`); }, mode(v) { cur().page.mode = v; }, showtasks() { cur().page.tasks = !cur().page.tasks; },
-  agreeedit() { S.ui.agree = agreeDraft(cur()); },
-  agreecancel() { S.ui.agree = null; }, agreesave() { const e = S.ui.agree; agree(project(e.p), e); S.ui.agree = null; flash(e.sheet ? "Saved. Now add what they asked for." : "Saved. The client page is ready to share."); },
-  newinvoice(v) { go("newinvoice"); S.ui.inv = { step: v ? 2 : 1, p: v || (charges("cafe").length ? "cafe" : null), skip: [] }; }, invp(v) { S.ui.inv.p = v; S.ui.inv.skip = []; }, invstep(v) { S.ui.inv.step = +v; },
+  newinvoice(v) { go("newinvoice"); S.ui.inv = { step: v ? 2 : 1, p: v || (charges("cafe").length ? "cafe" : null) }; S.ui.inv.skip = notReady(S.ui.inv.p); }, invp(v) { S.ui.inv.p = v; S.ui.inv.skip = notReady(v); }, invstep(v) { S.ui.inv.step = +v; },
   tick(v) { const k = S.ui.inv.skip, n = k.indexOf(v); n < 0 ? k.push(v) : k.splice(n, 1); },
   invmake() { const { p, skip } = S.ui.inv, v = makeInvoice(p, skip); go("invoice", v.id); }, invoice: (v) => go("invoice", v),
   final(v) { S.invoices.find((x) => x.id === v).status = "Final"; }, paid(v) { S.invoices.find((x) => x.id === v).status = "Paid"; },
@@ -91,8 +93,10 @@ const acts = {
   steps() { S.ui.steps = !S.ui.steps; }, marks() { S.marks = !S.marks; }, jump(v) { hush(); goStep(+v); },
   cl(v) { const [id, mode] = v.split("|"); S.ui.cl = mode ? { id, mode, name: "", q: "" } : null; },
   "cl-later": (v) => decide(v, "later"), "cl-skip": (v) => decide(v, "skipped"), "cl-again"(v) { findItem(v).i.status = "waiting"; },
-  "cl-right"() { project("cafe").agreement.confirmed = { by: "Maya", at: S.now }; },
+  "cl-right"() { project("cafe").confirmed = { by: "Maya", at: S.now }; },
 };
+// Milestones that aren’t finished start unticked.
+function notReady(p) { return p ? charges(p, true).filter((l) => l.fee && !l.ready).map((l) => l.id) : []; }
 function openDialog(name) {
   const [k, id] = name.split("|"), p = cur();
   const v = k === "project" ? (project("cafe") || id === "north" ? { name: "", client: S.clients.find((c) => c.id === id)?.name || "", est: "" } : { name: "Café website", client: "Olive Café", est: "40" }) : k === "phase" ? { name: "", hours: "", due: addDays(today(), 7) } : k === "move" ? { due: p.phases.find((f) => f.id === id).due, tell: false } : { msg: `Hi ${contact(p)},\n\nHere’s everything we agreed. You can also check progress here any time: ${pageLink(p)}` };
@@ -101,8 +105,8 @@ function openDialog(name) {
 const bad = (err, msg) => { Object.assign(S.ui.dialog, { err, msg }); };
 const submits = {
   createproject() { const v = S.ui.dialog.v; if (!v.name.trim()) return bad("name", "Give the project a name."); const p = newProject({ ...v, id: project("cafe") || /^northpath/i.test(v.client.trim()) ? null : "cafe" }); go("project", p.id, "settings"); },
-  createphase() { const v = S.ui.dialog.v, p = cur(); if (!v.name.trim()) return bad("name", "Give the task a name."); if (!v.due) return bad("due", "Pick a date."); p.phases.push({ id: uid(), name: v.name.trim(), hours: num(v.hours), due: v.due, status: "todo", tasks: [] }); S.ui.dialog = null; },
-  savemove(id) { const { due, tell } = S.ui.dialog.v, p = cur(); if (!due) return bad("due", "Pick a date."); const f = p.phases.find((x) => x.id === id), was = f.due; f.due = due; S.ui.dialog = null; if (tell) sendPage(p); flash(was === due ? "Date kept" : tell ? `Moved, and ${contact(p)}’s page is updated` : p.page.live ? `Moved. ${contact(p)} sees the new date when you update the page.` : "Moved"); },
+  createphase() { const v = S.ui.dialog.v, p = cur(); if (!v.name.trim()) return bad("name", "Give the task a name."); if (!v.due) return bad("due", "Pick a date."); p.phases.push(entry({ id: uid(), task: true, name: v.name.trim(), hours: num(v.hours), due: v.due })); S.ui.dialog = null; },
+  savemove(id) { const { due, tell } = S.ui.dialog.v, p = cur(); if (!due) return bad("due", "Pick a date."); const f = p.phases.find((x) => x.id === id), was = f.due; f.due = due; S.ui.dialog = null; if (tell) sendPage(p); flash(was === due ? "Date kept" : tell ? `Moved, and ${contact(p)}’s page is updated` : p.page.live && f.ms ? `Moved. ${contact(p)} sees the new date when you update the page.` : "Moved"); },
   sharepage() { const p = cur(), m = S.ui.dialog.v.msg; sendPage(p); S.ui.dialog = null; copy(m, `Copied. Paste it to ${contact(p)}. The page is live.`); },
   "cl-approve"(id) { const n = (S.ui.cl.name || "").trim(); if (!n) { S.ui.cl.err = 1; return; } approve(id, n); S.ui.cl = null; },
   "cl-ask"(id) { const q = (S.ui.cl.q || "").trim(); if (!q) return; ask(id, "client", q); S.ui.cl = null; flash("Sam gets your question"); },
@@ -123,7 +127,7 @@ document.addEventListener("input", (e) => {
   o[k] = e.target.value;
   if (o.err) { o.err = null; return draw(); }
   // Redraw while typing only where a total, a button or a preview depends on it.
-  if (/\.(hours|rate|disc|rounds)$|^proj\.|dialog\.v\.due|^req\.p$/.test(m)) draw(); else save();
+  if (/\.(hours|rate|disc|rounds|fee|amount)$|^proj\.|dialog\.v\.due|ui\.ms\.name|^req\.(p|ms)$/.test(m)) draw(); else save();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { if (S.ui.dialog || S.ui.sheet) closeSheet(); else if (S.ui.menu || S.ui.steps || S.ui.side) S.ui.menu = S.ui.steps = S.ui.side = null; else return; draw(); }
@@ -136,8 +140,8 @@ new ResizeObserver(() => root.style.setProperty("--bar", bar.offsetHeight + "px"
 new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); dark.addEventListener("change", theme); theme();
 
 const start = (d) => {
-  let old = d && d.v === 2 ? d : null;
-  if (!old) try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 2) old = s; } catch {}
+  let old = d && d.v === 3 ? d : null;
+  if (!old) try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) old = s; } catch {}
   S = old || base();
   const n = STEPS.findIndex((s) => "#" + s.id === location.hash);
   if (n >= 0 && n !== S.step) goStep(n);

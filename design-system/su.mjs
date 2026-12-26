@@ -1,0 +1,6 @@
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
+const c=await b.newContext({viewport:{width:1600,height:1000}});await c.route(/cookiebot|googletagmanager|posthog|rudder|hubspot|facebook|linkedin|vector\.co|reddit/,r=>r.abort());
+const g=await c.newPage();await g.goto('https://toggl.com/pricing',{waitUntil:'domcontentloaded'});await g.waitForTimeout(2000);
+console.log(await g.evaluate(()=>{const P=['display','gap','padding','backgroundColor','color','border','borderRadius','fontFamily','fontSize','fontWeight','lineHeight'];const h=[...document.querySelectorAll('*')].filter(e=>/^Sign up for free!/.test((e.textContent||'').trim())&&/signup|sign-up/.test(e.className+'')).pop();const o=[];const w=(e,d)=>{if(d>5||o.length>30)return;const r=e.getBoundingClientRect(),s=getComputedStyle(e);if(s.display=='none')return;o.push(' '.repeat(d)+(e.className+'').slice(0,40)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' '+P.map(p=>s[p]).join(' | ')+' "'+[...e.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent.trim()).join('').slice(0,50)+'"');[...e.children].forEach(k=>w(k,d+1))};if(h)w(h,0);return o.join('\n')}));
+await b.close();

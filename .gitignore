@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+.wrangler/
+__pycache__/
+tests/shots/
+
+# Stays on the owner's Mac: pages and styles copied from toggl.com,
+# plus measurements and screenshots, some taken while signed in.
+design-system/source/
+design-system/specs/
+design-system/shots/

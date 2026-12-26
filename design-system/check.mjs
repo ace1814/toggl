@@ -1,0 +1,8 @@
+import { chromium } from 'playwright-core'; import fs from 'fs';
+const P='project/components/',L=JSON.parse(fs.readFileSync('components.json'));L.push(['Cover','',288,960]);const ONLY=(process.env.ONLY||'').split(',').filter(Boolean);if(ONLY.length)L.splice(0,L.length,...L.filter(x=>ONLY.includes(x[0])));const HH=ONLY.length&&fs.existsSync('heights.json')?JSON.parse(fs.readFileSync('heights.json')):{};
+const css=fs.readFileSync('project/tokens.css','utf8')+fs.readFileSync(P+'bundle.css','utf8');fs.mkdirSync('shots/r',{recursive:true});
+const b=await chromium.launch({executablePath:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});const x=await b.newContext({viewport:{width:960,height:300}});
+await Promise.all([0,1,2,3,4,5].map(async k=>{for(let i=k;i<L.length;i+=6){const g=await x.newPage(),[n,,h,W]=L[i];const err=[];g.on('pageerror',e=>err.push(e.message));await g.setViewportSize({width:W,height:80});
+await g.setContent(`<!doctype html><html data-theme="light"><style>body{margin:0}${css}</style>`+fs.readFileSync(P+n+'/preview.html','utf8'),{waitUntil:'load'});await g.evaluate(()=>document.fonts.ready);
+const r=await g.evaluate(()=>({h:Math.ceil([...document.body.children].at(-1).getBoundingClientRect().bottom),w:document.documentElement.scrollWidth}));HH[n]=r.h;
+if(Math.abs(r.h-h)>4||r.w>W||err.length)console.log(n,'declared',h,'actual',r.h,'w',r.w,err);await g.setViewportSize({width:W,height:r.h});await g.screenshot({path:`shots/r/${n}.png`});await g.close()}}));delete HH.Cover;fs.writeFileSync('heights.json',JSON.stringify(HH));await b.close();

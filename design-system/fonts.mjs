@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
+const g=await (await b.newContext({viewport:{width:1500,height:1150}})).newPage();
+await g.route(/cookiebot|googletagmanager|posthog|rudder|hubspot/,r=>r.abort());
+await g.goto('https://toggl.com/legal',{waitUntil:'domcontentloaded'});
+const F=['Aeoniksoft','Figtree','Onest','Rubik','Outfit','Albert Sans','Instrument Sans','Plus Jakarta Sans','Hanken Grotesk','Geist','Nunito Sans','Host Grotesk','Funnel Display','Red Hat Display'];
+console.log(await g.evaluate(async F=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?'+F.slice(1).map(f=>'family='+f.replace(/ /g,'+')+':wght@400;500;600').join('&')+'&display=block';document.head.append(l);await new Promise(r=>{l.onload=r;l.onerror=r});
+ const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#f8f7f1;padding:16px;color:#4e0e58';document.body.append(d);
+ for(const f of F)d.insertAdjacentHTML('beforeend',`<div style="display:flex;align-items:baseline;gap:24px;height:78px"><span style="font:12px sans-serif;width:110px">${f}</span><span class=h style="font:500 50px/1 '${f}';letter-spacing:-.02em">The time tracker millions trust 0:23:09</span><span class=t style="font:400 16px '${f==='Aeoniksoft'?'Aeonik':f}'">Track billable hours, automatically</span></div>`);
+ for(const f of F)await Promise.all([document.fonts.load(`500 50px "${f}"`),document.fonts.load(`400 16px "${f==='Aeoniksoft'?'Aeonik':f}"`)]);await document.fonts.ready;await new Promise(r=>setTimeout(r,500));
+ return [...d.children].map(c=>c.children[0].textContent+' '+Math.round(c.children[1].offsetWidth)+' '+Math.round(c.children[2].offsetWidth)).join('\n')},F));
+await g.screenshot({path:'shots/c/fonts.png'});await b.close();

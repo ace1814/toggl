@@ -1,0 +1,776 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T11:00:29Z"
+ },
+ "title": "Toggl design system (unofficial study)",
+ "namespace": "Toggl",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Logos",
+  "Icons",
+  "Social",
+  "AppIcons"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "toggl-wordmark-aubergine.svg",
+    "toggl-wordmark-blush.svg",
+    "toggl-wordmark-black.svg",
+    "toggl-wordmark-white.svg"
+   ],
+   "files": {
+    "toggl-wordmark-aubergine.svg": {
+     "name": "toggl-wordmark-aubergine.svg",
+     "blob": "c2da1e11845618375091cc6239a49353",
+     "size": 4752,
+     "type": "image/svg+xml"
+    },
+    "toggl-wordmark-blush.svg": {
+     "name": "toggl-wordmark-blush.svg",
+     "blob": "48ad80c695572a8f20c5ab7327205c61",
+     "size": 4752,
+     "type": "image/svg+xml"
+    },
+    "toggl-wordmark-black.svg": {
+     "name": "toggl-wordmark-black.svg",
+     "blob": "eca1551deebb6737f4cec77388c51e1a",
+     "size": 4752,
+     "type": "image/svg+xml"
+    },
+    "toggl-wordmark-white.svg": {
+     "name": "toggl-wordmark-white.svg",
+     "blob": "bc2d76a79a9aef826cc2bc562e23a406",
+     "size": 4752,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Icons": {
+   "name": "Icons",
+   "tile": "s",
+   "order": [
+    "automated-time-tracking.svg",
+    "online-work-timer.svg",
+    "timesheet-reports.svg",
+    "integrations.svg",
+    "invoicing.svg",
+    "time-off-management.svg",
+    "time-reporting-and-analytics.svg",
+    "see-all-features.svg",
+    "windows-app.svg",
+    "mac-app.svg",
+    "ios-app.svg",
+    "android-app.svg",
+    "toggl-ai-assistant.svg",
+    "toggl-mcp.svg",
+    "ai-task-management.svg",
+    "employee-time-tracking.svg",
+    "time-billing.svg",
+    "project-time-tracking.svg",
+    "payroll.svg",
+    "capacity-planning.svg",
+    "task-management.svg",
+    "for-freelancers-and-solo-users.svg",
+    "for-teams.svg",
+    "consultants.svg",
+    "creative-agencies.svg",
+    "design-teams.svg",
+    "finance-teams-accountants.svg",
+    "lawyers-attorneys.svg",
+    "software-it.svg",
+    "toggl-product-hub.svg",
+    "case-studies.svg",
+    "toggl-community.svg",
+    "blog.svg",
+    "jobs.svg",
+    "about-us.svg"
+   ],
+   "files": {
+    "automated-time-tracking.svg": {
+     "name": "automated-time-tracking.svg",
+     "blob": "b57b5076bf4bad2dcfd6472e3a96ab6e",
+     "size": 4539,
+     "type": "image/svg+xml"
+    },
+    "online-work-timer.svg": {
+     "name": "online-work-timer.svg",
+     "blob": "2e43cfe05beeff75726d4ee7b416dd99",
+     "size": 2971,
+     "type": "image/svg+xml"
+    },
+    "timesheet-reports.svg": {
+     "name": "timesheet-reports.svg",
+     "blob": "b99f2b637cee2d21ebcd80eccb13155c",
+     "size": 1952,
+     "type": "image/svg+xml"
+    },
+    "integrations.svg": {
+     "name": "integrations.svg",
+     "blob": "585e8d85bb75550bc77398ef4a3db94c",
+     "size": 2852,
+     "type": "image/svg+xml"
+    },
+    "invoicing.svg": {
+     "name": "invoicing.svg",
+     "blob": "a84d433478335c3c33f3cc1c9d9c1c1a",
+     "size": 2345,
+     "type": "image/svg+xml"
+    },
+    "time-off-management.svg": {
+     "name": "time-off-management.svg",
+     "blob": "f3db38060dcd63a89c0bb9361d7caf7b",
+     "size": 2397,
+     "type": "image/svg+xml"
+    },
+    "time-reporting-and-analytics.svg": {
+     "name": "time-reporting-and-analytics.svg",
+     "blob": "c1159d9816645b75e013ca0784325dc2",
+     "size": 1563,
+     "type": "image/svg+xml"
+    },
+    "see-all-features.svg": {
+     "name": "see-all-features.svg",
+     "blob": "305b9322e94012462fc5165a5468f099",
+     "size": 2575,
+     "type": "image/svg+xml"
+    },
+    "windows-app.svg": {
+     "name": "windows-app.svg",
+     "blob": "fa897f406f289d43310a86b0cfbdca75",
+     "size": 1589,
+     "type": "image/svg+xml"
+    },
+    "mac-app.svg": {
+     "name": "mac-app.svg",
+     "blob": "c6b51b9f3e798e7a63e889ffecf7659e",
+     "size": 1589,
+     "type": "image/svg+xml"
+    },
+    "ios-app.svg": {
+     "name": "ios-app.svg",
+     "blob": "c82992266c6054fbc4409556c0c120f0",
+     "size": 1746,
+     "type": "image/svg+xml"
+    },
+    "android-app.svg": {
+     "name": "android-app.svg",
+     "blob": "7c73346d8b9d97a7fbe815da189727f4",
+     "size": 1746,
+     "type": "image/svg+xml"
+    },
+    "toggl-ai-assistant.svg": {
+     "name": "toggl-ai-assistant.svg",
+     "blob": "f601dd78c89415290edcf4fbb86d2f93",
+     "size": 703,
+     "type": "image/svg+xml"
+    },
+    "toggl-mcp.svg": {
+     "name": "toggl-mcp.svg",
+     "blob": "033bb956eee3d3d6eac912353929ab20",
+     "size": 3500,
+     "type": "image/svg+xml"
+    },
+    "ai-task-management.svg": {
+     "name": "ai-task-management.svg",
+     "blob": "a7ab9c483787b95899732d13c9d6fbdb",
+     "size": 872,
+     "type": "image/svg+xml"
+    },
+    "employee-time-tracking.svg": {
+     "name": "employee-time-tracking.svg",
+     "blob": "a62f0eabc8f282a419b6ea62af75da2d",
+     "size": 1562,
+     "type": "image/svg+xml"
+    },
+    "time-billing.svg": {
+     "name": "time-billing.svg",
+     "blob": "145ca536e1ab47e0144b6feeee0e90f3",
+     "size": 2411,
+     "type": "image/svg+xml"
+    },
+    "project-time-tracking.svg": {
+     "name": "project-time-tracking.svg",
+     "blob": "2390ef82c5119c9bc01d368a3f2c6e4d",
+     "size": 2498,
+     "type": "image/svg+xml"
+    },
+    "payroll.svg": {
+     "name": "payroll.svg",
+     "blob": "96bb25d1de18de9bb309119440ec37d4",
+     "size": 2214,
+     "type": "image/svg+xml"
+    },
+    "capacity-planning.svg": {
+     "name": "capacity-planning.svg",
+     "blob": "65c9cf07a85afc20063e4a433e9da5c7",
+     "size": 1443,
+     "type": "image/svg+xml"
+    },
+    "task-management.svg": {
+     "name": "task-management.svg",
+     "blob": "3cfa51a134257570342473b2af018f15",
+     "size": 2268,
+     "type": "image/svg+xml"
+    },
+    "for-freelancers-and-solo-users.svg": {
+     "name": "for-freelancers-and-solo-users.svg",
+     "blob": "1d3b630d5a590aa325f90e8c6d99ec5c",
+     "size": 2347,
+     "type": "image/svg+xml"
+    },
+    "for-teams.svg": {
+     "name": "for-teams.svg",
+     "blob": "8f76bb34c74432ed420c91c8553db66d",
+     "size": 4473,
+     "type": "image/svg+xml"
+    },
+    "consultants.svg": {
+     "name": "consultants.svg",
+     "blob": "cf6683f82bff82b672f3cf493ec89cb7",
+     "size": 3024,
+     "type": "image/svg+xml"
+    },
+    "creative-agencies.svg": {
+     "name": "creative-agencies.svg",
+     "blob": "376a656a0d8b46ac3b0eeedaa670e385",
+     "size": 2175,
+     "type": "image/svg+xml"
+    },
+    "design-teams.svg": {
+     "name": "design-teams.svg",
+     "blob": "dd24d98bb8ceaa90c769f7c645166ba9",
+     "size": 3560,
+     "type": "image/svg+xml"
+    },
+    "finance-teams-accountants.svg": {
+     "name": "finance-teams-accountants.svg",
+     "blob": "2875cd3f13702b8177d4f06409cfee2e",
+     "size": 3440,
+     "type": "image/svg+xml"
+    },
+    "lawyers-attorneys.svg": {
+     "name": "lawyers-attorneys.svg",
+     "blob": "5ad64b157a1fbf1a486a5be1254c9642",
+     "size": 2670,
+     "type": "image/svg+xml"
+    },
+    "software-it.svg": {
+     "name": "software-it.svg",
+     "blob": "e939943410372f64c2d6694e574618d4",
+     "size": 1860,
+     "type": "image/svg+xml"
+    },
+    "toggl-product-hub.svg": {
+     "name": "toggl-product-hub.svg",
+     "blob": "c94c1bf036a90d6085f07172b726fc56",
+     "size": 4539,
+     "type": "image/svg+xml"
+    },
+    "case-studies.svg": {
+     "name": "case-studies.svg",
+     "blob": "55f77ebabd9b761f1834fcc913c1df8b",
+     "size": 2462,
+     "type": "image/svg+xml"
+    },
+    "toggl-community.svg": {
+     "name": "toggl-community.svg",
+     "blob": "002f79d7095f8dd368f86894c3534bc3",
+     "size": 3502,
+     "type": "image/svg+xml"
+    },
+    "blog.svg": {
+     "name": "blog.svg",
+     "blob": "526fbf84b43c0b4f7d2f8f0185a00d4b",
+     "size": 3159,
+     "type": "image/svg+xml"
+    },
+    "jobs.svg": {
+     "name": "jobs.svg",
+     "blob": "d7869362e942fdb4ec92f652fc5fdd03",
+     "size": 4067,
+     "type": "image/svg+xml"
+    },
+    "about-us.svg": {
+     "name": "about-us.svg",
+     "blob": "446cd91af47954552963beca4cbbc81f",
+     "size": 1717,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Social": {
+   "name": "Social",
+   "tile": "s",
+   "order": [
+    "linkedin.svg",
+    "x.svg",
+    "youtube.svg",
+    "facebook.svg",
+    "github.svg"
+   ],
+   "files": {
+    "linkedin.svg": {
+     "name": "linkedin.svg",
+     "blob": "9234523ab199c76fee449eab29e1fba9",
+     "size": 2017,
+     "type": "image/svg+xml"
+    },
+    "x.svg": {
+     "name": "x.svg",
+     "blob": "8b1e11f354b7ab194b4cef40db7048e3",
+     "size": 562,
+     "type": "image/svg+xml"
+    },
+    "youtube.svg": {
+     "name": "youtube.svg",
+     "blob": "569f6a43f128071cfcf33d9d0c82580d",
+     "size": 1109,
+     "type": "image/svg+xml"
+    },
+    "facebook.svg": {
+     "name": "facebook.svg",
+     "blob": "8dc79382d21f1f25582073907e655a52",
+     "size": 445,
+     "type": "image/svg+xml"
+    },
+    "github.svg": {
+     "name": "github.svg",
+     "blob": "f737f79ec904dd637843c345cd742ca1",
+     "size": 1423,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "AppIcons": {
+   "name": "AppIcons",
+   "tile": "s",
+   "order": [
+    "archive.svg",
+    "arrow-down.svg",
+    "arrow-right.svg",
+    "arrow-up.svg",
+    "attach.svg",
+    "bell.svg",
+    "billable.svg",
+    "board.svg",
+    "calendar-split.svg",
+    "calendar.svg",
+    "capacity.svg",
+    "check-circle.svg",
+    "check.svg",
+    "chevron-down.svg",
+    "chevron-left.svg",
+    "chevron-right.svg",
+    "chevron-up.svg",
+    "client.svg",
+    "clock-filled.svg",
+    "close.svg",
+    "edit.svg",
+    "expenses.svg",
+    "export.svg",
+    "filter.svg",
+    "folder-filled.svg",
+    "folder.svg",
+    "group-by.svg",
+    "info-filled.svg",
+    "info.svg",
+    "invoice.svg",
+    "layers.svg",
+    "list.svg",
+    "minus.svg",
+    "more.svg",
+    "play.svg",
+    "plus.svg",
+    "priority.svg",
+    "reports.svg",
+    "search.svg",
+    "settings.svg",
+    "share.svg",
+    "sidebar.svg",
+    "sort-by.svg",
+    "sort.svg",
+    "sparkle-outline.svg",
+    "sparkle.svg",
+    "star.svg",
+    "sun.svg",
+    "tag-filled.svg",
+    "templates.svg",
+    "time-off.svg",
+    "timeline.svg",
+    "timer.svg",
+    "trash.svg",
+    "upgrade.svg",
+    "upload.svg",
+    "user.svg",
+    "users.svg"
+   ],
+   "files": {
+    "archive.svg": {
+     "name": "archive.svg",
+     "blob": "e2f845c4787db4d9490faa31d2324aa6",
+     "size": 640,
+     "type": "image/svg+xml"
+    },
+    "arrow-down.svg": {
+     "name": "arrow-down.svg",
+     "blob": "3da3e5c65a18d64eb77684bc8d6d528f",
+     "size": 232,
+     "type": "image/svg+xml"
+    },
+    "arrow-right.svg": {
+     "name": "arrow-right.svg",
+     "blob": "838b44b8393b08735f80eeed800b2d32",
+     "size": 231,
+     "type": "image/svg+xml"
+    },
+    "arrow-up.svg": {
+     "name": "arrow-up.svg",
+     "blob": "f7080dc8ba9ad2d66f7d693554d22ee1",
+     "size": 231,
+     "type": "image/svg+xml"
+    },
+    "attach.svg": {
+     "name": "attach.svg",
+     "blob": "3ad9921248aa19628236d977205e6a22",
+     "size": 348,
+     "type": "image/svg+xml"
+    },
+    "bell.svg": {
+     "name": "bell.svg",
+     "blob": "0ee309bdd918eb3991ddd5132686b732",
+     "size": 502,
+     "type": "image/svg+xml"
+    },
+    "billable.svg": {
+     "name": "billable.svg",
+     "blob": "4e6b69e45a9b9dcc658bce1942e492d3",
+     "size": 283,
+     "type": "image/svg+xml"
+    },
+    "board.svg": {
+     "name": "board.svg",
+     "blob": "066855857bba1fc3233678b9b721265b",
+     "size": 769,
+     "type": "image/svg+xml"
+    },
+    "calendar-split.svg": {
+     "name": "calendar-split.svg",
+     "blob": "db38e53a2777ae4c3bf978cadf53584c",
+     "size": 539,
+     "type": "image/svg+xml"
+    },
+    "calendar.svg": {
+     "name": "calendar.svg",
+     "blob": "bc63790ddf07a2dcfaf526f2651fc1e1",
+     "size": 530,
+     "type": "image/svg+xml"
+    },
+    "capacity.svg": {
+     "name": "capacity.svg",
+     "blob": "689d7f5affc2eccb803e3a069934d8b5",
+     "size": 538,
+     "type": "image/svg+xml"
+    },
+    "check-circle.svg": {
+     "name": "check-circle.svg",
+     "blob": "5540016608f3fe009139deee0f182834",
+     "size": 293,
+     "type": "image/svg+xml"
+    },
+    "check.svg": {
+     "name": "check.svg",
+     "blob": "6dc1be1227f5e51d888cbf69948e4da7",
+     "size": 222,
+     "type": "image/svg+xml"
+    },
+    "chevron-down.svg": {
+     "name": "chevron-down.svg",
+     "blob": "4171fe35c46008962454c2dd75411d0d",
+     "size": 219,
+     "type": "image/svg+xml"
+    },
+    "chevron-left.svg": {
+     "name": "chevron-left.svg",
+     "blob": "14b872ef50988b4f3f8eaebad1e3a7eb",
+     "size": 221,
+     "type": "image/svg+xml"
+    },
+    "chevron-right.svg": {
+     "name": "chevron-right.svg",
+     "blob": "ad6ddd74fb6cac3f62bc93669fa24289",
+     "size": 220,
+     "type": "image/svg+xml"
+    },
+    "chevron-up.svg": {
+     "name": "chevron-up.svg",
+     "blob": "369944bacaf03ed3306ab1612880e2c3",
+     "size": 221,
+     "type": "image/svg+xml"
+    },
+    "client.svg": {
+     "name": "client.svg",
+     "blob": "0c3fb31c5090a12d699b9eddb5699c7f",
+     "size": 742,
+     "type": "image/svg+xml"
+    },
+    "clock-filled.svg": {
+     "name": "clock-filled.svg",
+     "blob": "dee2adf90753a45180cc3041a16a2ec1",
+     "size": 305,
+     "type": "image/svg+xml"
+    },
+    "close.svg": {
+     "name": "close.svg",
+     "blob": "84cb13d3a484b9e92d4a1769049200e2",
+     "size": 227,
+     "type": "image/svg+xml"
+    },
+    "edit.svg": {
+     "name": "edit.svg",
+     "blob": "4cd2698753f71ce32f0a0482021ec9c7",
+     "size": 424,
+     "type": "image/svg+xml"
+    },
+    "expenses.svg": {
+     "name": "expenses.svg",
+     "blob": "6adec5b88e23b85db2d698c09c6af2b8",
+     "size": 721,
+     "type": "image/svg+xml"
+    },
+    "export.svg": {
+     "name": "export.svg",
+     "blob": "97c2fa6bf5f2ddfdd336a79498983304",
+     "size": 391,
+     "type": "image/svg+xml"
+    },
+    "filter.svg": {
+     "name": "filter.svg",
+     "blob": "68681a541fa20c184a58997831b232e2",
+     "size": 830,
+     "type": "image/svg+xml"
+    },
+    "folder-filled.svg": {
+     "name": "folder-filled.svg",
+     "blob": "1cf8fa4734da55f6a879265fb5c0126c",
+     "size": 802,
+     "type": "image/svg+xml"
+    },
+    "folder.svg": {
+     "name": "folder.svg",
+     "blob": "0d78733ff2ca25af39a653f16d16c9d5",
+     "size": 599,
+     "type": "image/svg+xml"
+    },
+    "group-by.svg": {
+     "name": "group-by.svg",
+     "blob": "968f00d965341961cd8e4fba094b6bb4",
+     "size": 523,
+     "type": "image/svg+xml"
+    },
+    "info-filled.svg": {
+     "name": "info-filled.svg",
+     "blob": "512c958f0d292f22fe9dd053e3eef018",
+     "size": 301,
+     "type": "image/svg+xml"
+    },
+    "info.svg": {
+     "name": "info.svg",
+     "blob": "de80e25a42ec56de32c596de60257e73",
+     "size": 295,
+     "type": "image/svg+xml"
+    },
+    "invoice.svg": {
+     "name": "invoice.svg",
+     "blob": "f436a1b5ea7f7b37859af0a594663f9a",
+     "size": 880,
+     "type": "image/svg+xml"
+    },
+    "layers.svg": {
+     "name": "layers.svg",
+     "blob": "c5ada840321a2df5e8e3da9434f2ddfe",
+     "size": 487,
+     "type": "image/svg+xml"
+    },
+    "list.svg": {
+     "name": "list.svg",
+     "blob": "97772f26256f0b5e75dfb984881d6074",
+     "size": 328,
+     "type": "image/svg+xml"
+    },
+    "minus.svg": {
+     "name": "minus.svg",
+     "blob": "ed46f970211b6a7b1c3129d9ba26f429",
+     "size": 215,
+     "type": "image/svg+xml"
+    },
+    "more.svg": {
+     "name": "more.svg",
+     "blob": "f05ac872f07313d46448837ced7b3af0",
+     "size": 308,
+     "type": "image/svg+xml"
+    },
+    "play.svg": {
+     "name": "play.svg",
+     "blob": "207f2a07852ea83cbde854b7ee0cf965",
+     "size": 565,
+     "type": "image/svg+xml"
+    },
+    "plus.svg": {
+     "name": "plus.svg",
+     "blob": "c7b9bf5f18a6933a68160a5243959ea8",
+     "size": 223,
+     "type": "image/svg+xml"
+    },
+    "priority.svg": {
+     "name": "priority.svg",
+     "blob": "70da1ec25b2a5596399f88e925ff4380",
+     "size": 356,
+     "type": "image/svg+xml"
+    },
+    "reports.svg": {
+     "name": "reports.svg",
+     "blob": "5a58e6b51f90417b8093f16de237c110",
+     "size": 530,
+     "type": "image/svg+xml"
+    },
+    "search.svg": {
+     "name": "search.svg",
+     "blob": "cc64856d3997b3641eef5382079842a3",
+     "size": 259,
+     "type": "image/svg+xml"
+    },
+    "settings.svg": {
+     "name": "settings.svg",
+     "blob": "feaf5eba4b08494afa85c839ca0b88e6",
+     "size": 1069,
+     "type": "image/svg+xml"
+    },
+    "share.svg": {
+     "name": "share.svg",
+     "blob": "1f3f887900e88c514be265015a7a98cd",
+     "size": 348,
+     "type": "image/svg+xml"
+    },
+    "sidebar.svg": {
+     "name": "sidebar.svg",
+     "blob": "9967aca03f214429cd25404d3f406e4d",
+     "size": 515,
+     "type": "image/svg+xml"
+    },
+    "sort-by.svg": {
+     "name": "sort-by.svg",
+     "blob": "9f42ec1fda33d47bb0cb08dfc27292b5",
+     "size": 254,
+     "type": "image/svg+xml"
+    },
+    "sort.svg": {
+     "name": "sort.svg",
+     "blob": "dff038a233a41c6aee02e8150aff71d0",
+     "size": 232,
+     "type": "image/svg+xml"
+    },
+    "sparkle-outline.svg": {
+     "name": "sparkle-outline.svg",
+     "blob": "c13fe765e3481e943a4c7bfdb4d59306",
+     "size": 630,
+     "type": "image/svg+xml"
+    },
+    "sparkle.svg": {
+     "name": "sparkle.svg",
+     "blob": "822cda0515317c8c2a793b7e89ebcd56",
+     "size": 808,
+     "type": "image/svg+xml"
+    },
+    "star.svg": {
+     "name": "star.svg",
+     "blob": "1721d508a7587956139d22edcffa8694",
+     "size": 900,
+     "type": "image/svg+xml"
+    },
+    "sun.svg": {
+     "name": "sun.svg",
+     "blob": "27971c2a60701102319ef06aaae2b74a",
+     "size": 362,
+     "type": "image/svg+xml"
+    },
+    "tag-filled.svg": {
+     "name": "tag-filled.svg",
+     "blob": "db3c2b58c65b06b29e82ec0bba6406f8",
+     "size": 783,
+     "type": "image/svg+xml"
+    },
+    "templates.svg": {
+     "name": "templates.svg",
+     "blob": "9c723da639e6fc84d2559052548d1733",
+     "size": 633,
+     "type": "image/svg+xml"
+    },
+    "time-off.svg": {
+     "name": "time-off.svg",
+     "blob": "a3eb5e4333e0ba7adafe7017a6078d08",
+     "size": 548,
+     "type": "image/svg+xml"
+    },
+    "timeline.svg": {
+     "name": "timeline.svg",
+     "blob": "5e6573262644798b83a60be76914b894",
+     "size": 337,
+     "type": "image/svg+xml"
+    },
+    "timer.svg": {
+     "name": "timer.svg",
+     "blob": "a01fffdf55955d736269f0c31bc19587",
+     "size": 287,
+     "type": "image/svg+xml"
+    },
+    "trash.svg": {
+     "name": "trash.svg",
+     "blob": "52315b6482176f317bcb5de18f934926",
+     "size": 536,
+     "type": "image/svg+xml"
+    },
+    "upgrade.svg": {
+     "name": "upgrade.svg",
+     "blob": "05f36cf07459dfb5f7e2372903c65f4e",
+     "size": 301,
+     "type": "image/svg+xml"
+    },
+    "upload.svg": {
+     "name": "upload.svg",
+     "blob": "43934e13614c6e2008fdf84d13402705",
+     "size": 393,
+     "type": "image/svg+xml"
+    },
+    "user.svg": {
+     "name": "user.svg",
+     "blob": "6341afbc6b1622e1335c1d8d695ad682",
+     "size": 415,
+     "type": "image/svg+xml"
+    },
+    "users.svg": {
+     "name": "users.svg",
+     "blob": "69c7bc62a46d90af48c9e7d6addef078",
+     "size": 459,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Claude",
+  "at": "2026-12-25T11:19:53Z",
+  "via": "Claude Code",
+  "note": "Signed-in app components, icons and project colours"
+ }
+}

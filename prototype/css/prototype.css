@@ -108,6 +108,7 @@ body{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:mi
 .ta .x-set .x-rail section{padding:20px 24px;border-bottom:1px solid var(--stroke-primary)}.x-rail .ta-badge{margin-left:2px}.x-total b{font-size:24px;line-height:32px;font-weight:700}.x-total .ta-h6{margin-right:6px}
 .x-logged{margin-top:12px;padding:12px;border:1px solid var(--stroke-primary);border-radius:var(--app-radius)}.x-logged .ta-p2{display:block;margin-top:8px}.x-logged .ta-progress{display:block;height:3px;margin:6px 0 0}
 .x-inc{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 12px;margin:0 0 8px}.x-inc dt{color:var(--foreground-secondary)}.x-inc dd{margin:0;font-weight:600;overflow-wrap:anywhere}.x-rail .ta-btn--caps{margin:0 0 8px -6px}
+.ta .x-select{position:relative;display:block;margin-bottom:20px}.ta .x-select select{appearance:none;width:100%;margin:0;padding-right:40px}.x-select svg{position:absolute;right:12px;top:50%;width:16px;height:16px;translate:0 -50%;pointer-events:none}.ta .x-sheet .x-where{margin-top:16px}
 .x-incform{display:grid;gap:12px}.ta .x-incform .ta-field+.ta-field{margin:0}.x-two{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:8px}
 .x-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
 

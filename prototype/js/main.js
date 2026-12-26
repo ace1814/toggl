@@ -7,10 +7,15 @@ let lastKey = "", flashTimer;
 
 const PAGES = { timer: timerPage, projects: projectsPage, project: projectPage, tasks: tasksPage, clients: clientsPage, reports: reportsPage, invoices: invoicesPage, newinvoice: newInvoicePage, invoice: invoicePage, timeline: () => stub("Timeline"), members: () => stub("Members"), approvals: () => stub("Approvals"), timeoff: () => stub("Time off"), capacity: () => stub("Capacity"), expenses: expensesPage, extra: extraPage };
 
+const agreeDraft = (p) => { const a = p.agreement, demo = p.id === "cafe" && !a; return { p: p.id, hours: String(a?.hours || p.est || ""), rounds: String(a?.rounds ?? 2), rate: String(a?.rate || p.rate), left: a?.left || (demo ? "Table booking form" : ""), contract: a?.contract || (demo ? "drive.example/olive-cafe-contract" : "") }; };
+
 function draw() {
+  // Nothing agreed yet: the New extra work panel asks for it first.
+  const q = S.ui.sheet?.kind === "sort" && project(req().p);
+  if (q && !q.agreement && !(S.ui.agree?.sheet && S.ui.agree.p === q.id)) S.ui.agree = { ...agreeDraft(q), sheet: true };
   const a = document.activeElement, mark = a && a !== document.body ? (a.id ? "#" + CSS.escape(a.id) : a.dataset?.a ? `[data-a="${a.dataset.a}"]` + (a.dataset.v !== undefined ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "") : "") : "";
   let sel = null; try { sel = [a.selectionStart, a.selectionEnd]; } catch {}
-  const key = [S.view, S.step, S.route.page, S.route.id, S.route.tab, S.ui.sheet?.kind, S.ui.sheet?.id, S.ui.sheet?.page, S.ui.inv?.step].join();
+  const key = [S.view, S.step, S.route.page, S.route.id, S.route.tab, S.ui.sheet?.kind, S.ui.sheet?.id, S.ui.sheet?.page, !!S.ui.agree?.sheet, S.ui.inv?.step].join();
   const tops = key === lastKey ? [".x-main", ".x-sheet .ta-sheet__body", ".c-wrap"].map((q) => [q, $(q)?.scrollTop]) : [];
   if (S.route.page === "project" && !cur()) S.route = { page: "projects" };
   document.body.classList.toggle("marks", S.marks);
@@ -22,10 +27,10 @@ function draw() {
   if (key !== lastKey) { const n = $(".x-side__list [aria-current]"), l = n?.parentElement; if (n && n.offsetTop + n.offsetHeight > l.offsetTop + l.clientHeight) l.scrollTop = n.offsetTop; }
   tops.forEach(([q, y]) => { if (y && $(q)) $(q).scrollTop = y; });
   const opened = key + !!S.ui.dialog !== lastKey + draw.dlg;
-  if (o && opened) ($(".x-dialog input,.x-dialog textarea", over) || $(".x-sheet input:not(.x-name),.x-sheet button", over))?.focus({ preventScroll: true });
+  if (o && opened) ($(".x-dialog input,.x-dialog textarea", over) || $(".x-sheet [data-focus]", over) || $(".x-sheet input:not(.x-name),.x-sheet button", over))?.focus({ preventScroll: true });
   else if (mark) { const e = $(mark); if (e) { e.focus({ preventScroll: true }); try { if (sel?.[0] != null) e.setSelectionRange(...sel); } catch {} } }
   if (key !== lastKey) { const t = $(".x-tabs"), c = t?.querySelector("[aria-current]"); if (c && t.scrollWidth > t.clientWidth) t.scrollLeft = c.offsetLeft - t.offsetLeft - 40; }
-  if (S.ui.agree && !draw.form) $(".x-incform")?.closest("section").scrollIntoView({ block: "nearest" });
+  if (S.ui.agree && !S.ui.agree.sheet && !draw.form) $(".x-incform")?.closest("section").scrollIntoView({ block: "nearest" });
   draw.form = !!S.ui.agree;
   lastKey = key; draw.dlg = !!S.ui.dialog;
   tick(); save();
@@ -38,7 +43,7 @@ const flash = (t) => { flashBox.textContent = t; flashBox.classList.add("is-on")
 const hush = () => flashBox.classList.remove("is-on");
 const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); flash(ok); } catch { flash("Shared. Your browser blocked copying, so select the text to copy it."); } };
 const go = (page, id, tab) => { S.route = { page, id, tab }; S.ui = {}; };
-const closeSheet = () => { if (S.ui.dialog) return (S.ui.dialog = null); const r = req(); if (r?.status === "draft" && !r.items.length && !r.text.trim()) S.requests = S.requests.filter((x) => x !== r); S.ui.sheet = null; };
+const closeSheet = () => { if (S.ui.dialog) return (S.ui.dialog = null); const r = req(); if (r?.status === "draft" && !r.items.length && !r.text.trim()) S.requests = S.requests.filter((x) => x !== r); S.ui.sheet = null; if (S.ui.agree?.sheet) S.ui.agree = null; };
 
 const acts = {
   noop() {}, go: (v) => go(v), side() { if (innerWidth > 940) S.hide = !S.hide; else S.ui.side = !S.ui.side; },
@@ -46,7 +51,6 @@ const acts = {
   menu(v) { S.ui.menu = S.ui.menu === v ? null : v; },
   noask() { S.noask = true; }, clientpage() { S.ui.sheet = { kind: "page", id: S.route.id }; }, draftp() { cur().draft = !cur().draft; },
   xopen: (v) => go("extra", v), xfilter(v) { S.route.id = v || null; S.ui.menu = null; }, xgroup(v) { S.xby = v; S.ui.menu = null; },
-  include(v) { closeSheet(); go("project", v, "settings"); acts.agreeedit(); },
   dgflip(v) { S.ui.dialog.v[v] = !S.ui.dialog.v[v]; }, dgpriv(v) { S.ui.dialog.v.priv = v === "1"; },
   outside(v) { flash(`${v}: works as it does in Toggl today, so it isn’t in this prototype.`); return false; },
   week(v) { S.ui.week = v || null; }, tview(v) { S.ui.tview = v; },
@@ -76,8 +80,8 @@ const acts = {
   call(v) { const { p } = findItem(v); approve(v, contact(p), "call"); flash("Approved on a call. The date is saved and shows on the page."); },
   view(v) { S.view = v; S.ui = {}; hush(); }, copylink() { copy("https://" + pageLink(cur()), "Link copied"); return false; },
   updatepage() { sendPage(cur()); flash(`${contact(cur())}’s page is up to date`); }, mode(v) { cur().page.mode = v; }, showtasks() { cur().page.tasks = !cur().page.tasks; },
-  agreeedit() { const p = cur(), a = p.agreement, demo = p.id === "cafe" && !a; S.ui.agree = { hours: String(a?.hours || p.est || ""), rounds: String(a?.rounds ?? 2), rate: String(a?.rate || p.rate), left: a?.left || (demo ? "Table booking form" : ""), contract: a?.contract || (demo ? "drive.example/olive-cafe-contract" : "") }; },
-  agreecancel() { S.ui.agree = null; }, agreesave() { const p = cur(); agree(p, S.ui.agree); S.ui.agree = null; flash("Saved. The client page is ready to share."); },
+  agreeedit() { S.ui.agree = agreeDraft(cur()); },
+  agreecancel() { S.ui.agree = null; }, agreesave() { const e = S.ui.agree; agree(project(e.p), e); S.ui.agree = null; flash(e.sheet ? "Saved. Now add what they asked for." : "Saved. The client page is ready to share."); },
   newinvoice(v) { go("newinvoice"); S.ui.inv = { step: v ? 2 : 1, p: v || (charges("cafe").length ? "cafe" : null), skip: [] }; }, invp(v) { S.ui.inv.p = v; S.ui.inv.skip = []; }, invstep(v) { S.ui.inv.step = +v; },
   tick(v) { const k = S.ui.inv.skip, n = k.indexOf(v); n < 0 ? k.push(v) : k.splice(n, 1); },
   invmake() { const { p, skip } = S.ui.inv, v = makeInvoice(p, skip); go("invoice", v.id); }, invoice: (v) => go("invoice", v),

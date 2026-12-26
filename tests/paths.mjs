@@ -16,10 +16,10 @@ run("question", "decide", async ({ p, click, has, ok }) => {
   const id = await item(p); await click(A("cl", id + "|ask")); await p.fill("#cl-q", "Can we drop <b>Mondays</b>?"); await click(".c-form [type=submit]");
   await click(A("view", "you")); ok("Sam is told", await has("asked about")); ok("typed code stays text", await has("<b>Mondays</b>"));
   await click(".x-toast " + A("note")); await p.fill("#d-reply", "Yes, 3 hours then"); await click(A("reply")); ok("reply saved", await has("Yes, 3 hours then"));
-  await click(A("editprice")); await p.fill("#e-h", "3"); ok("sum 135", await has("$135")); await p.screenshot({ path: new URL("shots/p-reprice.png", import.meta.url).pathname }); await click(A("reprice")); await click(A("close")); await click(A("view", "maya"));
+  await click(A("editprice")); await p.fill("#e-h", "3"); ok("sum 135", await has("$135")); await p.screenshot({ path: new URL("shots/p-reprice.png", import.meta.url).pathname }); await click(A("reprice")); await click(".ta-sheet " + A("close")); await click(A("view", "maya"));
   ok("new price shown", (await has("The price changed")) && (await has("Approve $135"))); await p.screenshot({ path: new URL("shots/p-maya.png", import.meta.url).pathname });
   await click(A("cl", id + "|approve")); await p.fill("#cl-name", "Maya"); await p.keyboard.press("Enter"); await click(A("jump", "5")); ok("toast 135", await has("approved $135"));
-  await click(A("plan")); ok("plan dialog", await has("Move Booking form")); await click(A("close")); await click(A("jump", "6")); await click(A("jump", "7")); ok("total 2,135", (await p.evaluate(() => charges("cafe").reduce((a, l) => a + l.amt, 0))) === 2135);
+  await click(A("plan")); ok("plan dialog", await has("Move Booking form")); await click(".x-dialog " + A("close")); await click(A("jump", "6")); await click(A("jump", "7")); ok("total 2,135", (await p.evaluate(() => charges("cafe").reduce((a, l) => a + l.amt, 0))) === 2135);
 }),
 run("later", "decide", async ({ p, click, has, ok }) => {
   const id = await item(p); await click(A("cl-later", id)); ok("no charge", await has("Nothing is charged")); await click(A("jump", "5")); ok("Sam is told", await has("Do it later")); await p.screenshot({ path: new URL("shots/p-later.png", import.meta.url).pathname });
@@ -35,15 +35,15 @@ run("private", "request", async ({ p, click, has, ok }) => {
   await click(A("view", "maya")); ok("Maya never sees it", !(await has("footer"))); ok("no code ran", (await p.locator("img").count()) === 0);
 }),
 run("manual", "work", async ({ p, click, has, ok }) => {
-  await click(".x-side " + A("go", "projects")); await click(A("open", "cafe")); await click(A("tab", "page")); await click(A("mode", "manual")); await p.fill("#pg-note", "Test it on Thursday"); ok("waits", await has("1 change not sent")); ok("typing kept", (await p.inputValue("#pg-note")) === "Test it on Thursday");
-  await click(A("tab", "tasks")); await click(A("menu", "st-build")); await click(A("status", "build|done")); await click(A("tab", "page")); ok("2 waiting", await has("2 changes not sent")); await p.screenshot({ path: new URL("shots/p-manual.png", import.meta.url).pathname });
-  await click(A("view", "maya")); ok("Maya sees the old state", (await has("Build is in progress")) && !(await has("Thursday"))); await click(A("view", "you")); await click(A("updatepage")); await click(A("view", "maya")); ok("then the new", await has("Thursday"));
+  await click(".x-side " + A("go", "projects")); await click(A("open", "cafe")); await click(A("clientpage")); await click(A("mode", "manual")); await p.fill("#pg-note", "Test it on Thursday"); ok("waits", await has("1 change not sent")); ok("typing kept", (await p.inputValue("#pg-note")) === "Test it on Thursday");
+  await click(".ta-sheet " + A("close")); await click(A("tab", "tasks")); await click(A("menu", "st-build")); await click(A("status", "build|done") + "[role]"); await click(A("clientpage")); ok("2 waiting", await has("2 changes not sent")); await p.screenshot({ path: new URL("shots/p-manual.png", import.meta.url).pathname });
+  await click(A("view", "maya")); ok("Maya sees the old state", (await has("Build is in progress")) && !(await has("Thursday"))); await click(A("view", "you")); await click(A("clientpage")); await click(A("updatepage")); await click(A("view", "maya")); ok("then the new", await has("Thursday"));
   await p.reload(); await p.waitForTimeout(200); ok("survives reload", await has("Thursday"));
 }),
 run("another project", "request", async ({ p, click, has, ok }) => {
-  await click(".x-side " + A("go", "projects")); await click(A("dialog", "project")); await click(".x-dialog [type=submit]"); ok("needs a name", await has("Give the project a name")); await p.fill("#dg-name", "Shop"); await p.fill("#dg-client", "Lumen"); await click(".x-dialog [type=submit]");
-  await click(A("agreeedit")); await p.fill("#a-h", "10"); await click(A("agreesave")); await click(A("tab", "extra")); ok("own agreement", await has("Agreed: 10 hours")); await click(A("tab", "page")); ok("own client", await has("Share with Lumen"));
-  for (const x of ["timer", "reports", "clients", "tasks", "invoices", "members"]) await click(".x-side " + A("go", x)); await click(A("steps")); ok("step list", await has("not an official Toggl product")); await p.keyboard.press("Escape"); await click(A("side")); ok("menu hides", !(await p.locator(".x-side").isVisible()));
+  await click(".x-side " + A("go", "projects")); await click(A("dialog", "project")); await click(".x-dialog [type=submit]"); ok("needs a name", await has("Give the project a name")); await p.fill("#dg-name", "Shop"); await p.fill("#dg-client", "Lumen"); await click(A("dgpriv", "1")); await click(".x-dialog [type=submit]"); ok("stays private", await has("Private"));
+  await click(A("newreq")); ok("asks for the agreement first", await has("First, write down what’s included")); await click(".x-sheet " + A("include")); await p.fill("#a-h", "10"); await click(A("agreesave")); ok("own agreement", await has("10h, $500")); await click(A("clientpage")); ok("own client", await has("Share with Lumen")); await click(".ta-sheet " + A("close"));
+  for (const x of ["timer", "reports", "clients", "tasks", "invoices", "expenses", "extra", "members"]) await click(".x-side " + A("go", x)); await click(A("steps")); ok("step list", await has("not an official Toggl product")); await p.keyboard.press("Escape"); await click(A("side")); ok("menu hides", !(await p.locator(".x-side").isVisible()));
   await p.evaluate(() => navigator.clipboard && 0); await click(A("jump", "4")); 
 })]);
 console.log("errors:", errs.length ? errs : "none"); await b.close();

@@ -6,6 +6,17 @@ A clickable prototype of one idea for freelancers who use Toggl. A client asks f
 
 This is an unofficial concept by a designer. It isn't made or endorsed by Toggl. The Toggl name, logos and icons belong to Toggl. The people, prices and dates are made up, and nothing you do in the prototype is sent anywhere.
 
+## Where it sits in Toggl
+
+Extra work copies how Expenses already works, so there is no new kind of page to learn.
+
+- **Bill, Extra work:** every request from every client in one list, one step before Invoices.
+- **Project, Settings:** "What's included" sits under Estimate, and "Add extra work" sits under "Add expense".
+- **Project header:** a Client page button beside Invite.
+- **Invoices, Uninvoiced work:** approved extras and gifts wait here for the next invoice.
+
+Press "Show what's new" in the prototype to see these parts outlined.
+
 ## What's here
 
 | Folder | What it is |

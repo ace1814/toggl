@@ -16,17 +16,17 @@ const shot = async (n) => {
 const next = () => click(".g-next");
 try {
   await p.goto(site); await p.waitForTimeout(500); await shot("01-projects");
-  await click(A("dialog", "project")); await shot("02-new"); await click('.x-dialog [type=submit]');
+  await click(A("dialog", "project")); await shot("02-new"); await click('.x-dialog [type=submit]'); check("opens on Settings", await has("No extra work yet") && await has("No expenses yet")); check("only Toggl's four tabs", (await p.locator(".x-tabs a").count()) === 4);
   await click(A("agreeedit")); await shot("03-included"); await click(A("agreesave")); await shot("04-saved");
   await click(A("tab", "tasks")); await click(A("phases")); await shot("05-phases"); check("step 1 done", await has("Next step"));
-  await next(); await shot("06-page"); await click(A("dialog", "share")); await shot("07-share"); await click('.x-dialog [type=submit]');
+  await next(); await click(A("clientpage")); await shot("06-page"); await click(A("dialog", "share")); await shot("07-share"); await click('.x-dialog [type=submit]');
   await click(A("view", "maya")); await shot("08-maya"); await click(A("cl-right")); check("Maya confirmed", await has("You confirmed this"));
   await next(); await shot("09-timer"); await click(A("tview", "list")); await shot("09b-list"); 
   await p.evaluate(() => 0); if (W < 940) await click(".x-burger"); await click(".x-side " + A("go", "projects")); await shot("10-projects"); await click(A("open", "cafe")); await shot("11-warning");
   check("warning", await has("You have about 9 hours of work left and 6 hours free"));
   await click('[data-v="move|build"]'); await p.fill("#dg-due", "2027-02-10"); await click(A("dgtell")); await shot("12-move"); await click('.x-dialog [type=submit]'); check("warning gone", !(await has("free before then")));
   await click(A("tab", "timeline")); await shot("13-timeline");
-  await next(); await shot("14-draft"); await click(A("sort", "mail"));
+  await next(); await shot("14-draft"); check("menu counts it", (await p.locator(".x-side " + A("go", "extra") + " .ta-count").innerText().catch(() => p.evaluate(() => String(needsYou().length)))) === "1"); await click(A("sort", "mail"));
   const it = await p.evaluate(() => [...document.querySelectorAll('[data-a="kind"]')].map((e) => e.dataset.v));
   await click(A("kind", it[0])); await click(A("kind", it[2])); await click(A("kind", it[5]));
   const id = it[5].split("|")[0]; await p.locator("#h-" + id).pressSequentially("5"); await p.locator("#d-" + id).pressSequentially("10"); check("total 225", await has("$225")); await shot("15-sort");
@@ -37,8 +37,8 @@ try {
   await next(); await shot("23-extra"); await click(A("newreq")); await click(A("split")); await shot("24-split");
   const g = await p.evaluate(() => document.querySelector('[data-a="kind"]').dataset.v.split("|")[0]); await p.fill("#i-" + g, "Photo swap"); await click(A("kind", g + "|extra")); await click(A("out", g + "|gift")); await p.fill("#h-" + g, "2"); await shot("25-gift"); check("gift worth", await has("Worth $100")); await click(A("tomsg")); await click(A("send")); check("step 7 done", await has("Next step"));
   await click(A("view", "maya")); await shot("26-maya-gift");
-  await next(); await shot("27-invoices"); await click(A("menu", "inv")); await click(A("newinvoice")); await shot("28-inv1"); await click(A("invstep", "2")); await shot("29-inv2"); await click(A("invstep", "3")); await shot("30-inv3"); await click(A("invmake")); await shot("31-invoice"); check("invoice total", await has("$2,225.00"));
-  if (W < 940) await click(".x-burger"); await click(".x-side " + A("go", "reports")); await shot("32-reports"); if (W < 940) await click(".x-burger"); await click(".x-side " + A("go", "projects")); await click(A("open", "cafe")); await shot("33-dash"); await click(A("tab", "tasks")); await shot("34-tasks"); await click(A("marks")).catch(() => {}); await click(A("tab", "extra")); await shot("35-marks");
+  await next(); await shot("27-invoices"); await click(A("tab", "open")); await shot("27b-uninvoiced"); check("extras wait in uninvoiced work", (await has("$2,225.00")) && (await has("Photo swap"))); await click(A("menu", "inv")); await click(A("newinvoice")); await shot("28-inv1"); await click(A("invstep", "2")); await shot("29-inv2"); await click(A("invstep", "3")); await shot("30-inv3"); await click(A("invmake")); await shot("31-invoice"); check("invoice total", await has("$2,225.00"));
+  if (W < 940) await click(".x-burger"); await click(".x-side " + A("go", "reports")); await shot("32-reports"); if (W < 940) await click(".x-burger"); await click(".x-side " + A("go", "projects")); await shot("32b-projects"); await click(A("open", "cafe")); await click(A("tab", "dash")); await shot("33-dash"); await click(A("tab", "tasks")); await shot("34-tasks"); await click(A("tab", "settings")); await click(A("marks")).catch(() => {}); await shot("35-marks"); await click(A("xopen", "cafe")); await shot("36-filtered"); await click(A("menu", "xg")); await click(A("xgroup", "client")); check("extras stay out of the estimate", await p.evaluate(() => Math.round(agreedHours(project("cafe"))) === 40 && logged("cafe") > 46)); check("groups by client", (await p.locator(".x-group").innerText()).replace(/\s+/g, " ").includes("Olive Café (2)")); await shot("37-by-client");
 } catch (e) { out.push("FAIL stopped: " + e.message.split("\n").slice(0, 3).join(" ")); await p.screenshot({ path: `${root}tests/shots/${W}-${theme}-stop.png` }); }
 // Skipping: every step reachable by the button alone, and from its address.
 for (const h of ["", "decide", "invoice"]) { const q = await b.newPage({ viewport: { width: W, height: 900 } }); q.on("pageerror", (e) => errs.push("skip " + h + ": " + e.message)); await q.goto(site + (h ? "#" + h : "")); if (!h) { await q.evaluate(() => { localStorage.clear(); }); await q.reload(); await q.evaluate(() => { S = base(); }); for (let i = 0; i < 7; i++) await q.locator(".g-next").click(); } await q.waitForTimeout(150); out.push("ok   " + (h || "skip all") + " → " + (await q.locator(".g-step").innerText()).replace(/\n/g, " ")); await q.close(); }

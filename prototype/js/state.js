@@ -50,7 +50,11 @@ const full = (i) => round2(num(i.hours) * num(i.rate));
 const off = (i) => round2((full(i) * Math.min(100, num(i.disc))) / 100);
 const total = (i) => round2(full(i) - off(i));
 const milestones = (p) => p.phases.filter((f) => f.ms);
-const mainTasks = (p) => p.phases.filter((f) => f.task);
+// Each milestone gets its own colour, used everywhere it appears.
+const HUES = ["teal", "orange", "blue", "pink", "green", "purple", "gold", "red", "olive", "indigo"];
+const freeHue = (p, also = []) => { const used = [...p.phases.map((f) => f.color), ...also].filter(Boolean); return HUES.find((h) => !used.includes(h)) || HUES[used.length % HUES.length]; };
+const estOf = (f) => Math.max(num(f.hours), sumOf(f.tasks, "hours"));
+const taskTime = (p, f, t) => S.entries.filter((e) => e.p === p && e.ph === f.id && e.t === t.t).reduce((a, e) => a + e.h, 0);
 const currentPhase = (p, L = p.phases) => L.find((f) => f.status === "doing") || L.find((f) => f.status === "todo") || L[L.length - 1];
 const hasFee = (p) => p.billing === "fee" && p.fee > 0;
 const sumOf = (l, k) => round2(l.reduce((a, x) => a + (k ? num(x[k]) : x), 0));
@@ -68,9 +72,9 @@ const needsYou = (pid) => S.projects.filter((p) => !pid || p.id === pid).flatMap
 
 // The deadline warning: private, 3 days before, or earlier when the hours no longer fit.
 function risk(p) {
-  const f = p.phases.find((x) => x.status === "doing" && x.due && x.task);
+  const f = p.phases.find((x) => x.status === "doing" && x.due);
   if (!f || p.completed || p.quiet === f.id + f.due || p.move?.id === f.id) return null;
-  const left = Math.max(0, f.hours - logged(p.id, f.id)), free = freeBefore(f.due), days = gap(today(), f.due);
+  const left = Math.max(0, estOf(f) - logged(p.id, f.id)), free = freeBefore(f.due), days = gap(today(), f.due);
   if (left <= free && days > 3) return null;
   return { f, left, free, days, tight: left > free };
 }
@@ -163,7 +167,8 @@ function setBilling(p, { kind, fee, rate }) {
   statusChanged(p);
 }
 
-/* Milestones: Toggl's name and due date, plus two new optional fields, rounds and amount. */
+/* Milestones: Toggl's name and due date, plus two new optional fields, rounds and amount.
+   Each one is also a group in Tasks, with its tasks inside. */
 const TEMPLATE = [
   { name: "Design", part: 0.35, days: 11, rounds: 0, tasks: ["Moodboard", "Homepage", "Menu page"] },
   { name: "Build", part: 0.5, days: 35, rounds: 0, tasks: ["Set up", "Pages", "Phone layout"] },
@@ -171,17 +176,19 @@ const TEMPLATE = [
 ];
 // The story follows the café's first three milestones, whatever they are called.
 const msId = (p) => (p.id === "cafe" && ["design", "build", "launch"].find((k) => !p.phases.some((f) => f.id === k))) || uid();
-const entry = (x) => ({ hours: 0, due: "", status: "todo", tasks: [], rounds: 0, used: 0, open: false, amount: 0, ...x });
+const entry = (x) => ({ hours: 0, color: null, due: "", status: "todo", tasks: [], rounds: 0, used: 0, open: false, amount: 0, ...x });
 function addMilestone(p, v) {
-  const f = entry({ id: msId(p), ms: true, name: v.name.trim(), due: v.due, rounds: Math.round(num(v.rounds)), amount: num(v.amount), part: v.part });
+  const f = entry({ id: msId(p), ms: true, name: v.name.trim(), due: v.due, rounds: Math.round(num(v.rounds)), amount: num(v.amount), part: v.part, color: v.color || freeHue(p), tasks: (v.tasks || []).map((t) => ({ t, done: false })) });
   p.phases.push(f); p.phases.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   return f;
 }
-function fillMilestones(p) {
-  const L = TEMPLATE.map((t) => addMilestone(p, { ...t, due: addDays(monday(today()), t.days), amount: hasFee(p) ? round2(p.fee * t.part) : 0 }));
-  log(p, "dates", `${L.length} milestones added`, { sub: L.map((f) => `${f.name}, ${dShort(f.due)}`).join(" · "), share: true, now: "auto" }); statusChanged(p);
+const fillMilestones = (p) => addMilestones(p, TEMPLATE.map((t) => ({ ...t, due: addDays(monday(today()), t.days), amount: hasFee(p) ? round2(p.fee * t.part) : 0 })));
+function addMilestones(p, rows) {
+  const L = rows.map((v) => addMilestone(p, v)), one = L[0]; shareHours(p);
+  if (L.length > 1) log(p, "dates", `${L.length} milestones added`, { sub: L.map((f) => `${f.name}, ${dShort(f.due)}`).join(" · "), share: true, now: "auto" });
+  else log(p, "dates", `Milestone added: ${one.name}`, { sub: `Due ${dFull(one.due)}${one.amount ? `, ${money(one.amount)}` : ""}`, share: true, now: "auto" });
+  statusChanged(p); return L;
 }
-function newMilestone(p, v) { const f = addMilestone(p, v); log(p, "dates", `Milestone added: ${f.name}`, { sub: `Due ${dFull(f.due)}${f.amount ? `, ${money(f.amount)}` : ""}`, share: true, now: "auto" }); statusChanged(p); return f; }
 function editMilestone(p, f, v) {
   const was = { ...f };
   Object.assign(f, { name: v.name.trim(), due: v.due });
@@ -190,9 +197,11 @@ function editMilestone(p, f, v) {
   if (was.due !== f.due) log(p, "dates", `${f.name} moved from ${dShort(was.due)} to ${dShort(f.due)}`, { share: true });
   if (was.amount !== f.amount) log(p, "money", `${f.name} changed from ${money(was.amount)} to ${money(f.amount)}`, { share: true, now: "auto" });
   if (was.rounds !== f.rounds) log(p, "note", `${f.name}: ${f.rounds} round${f.rounds === 1 ? "" : "s"} of changes included`, { share: true, now: "auto" });
+  shareHours(p);
   statusChanged(p);
 }
-function dropMilestone(p, f) { if (f.task) f.ms = false; else p.phases = p.phases.filter((x) => x !== f); if (p.move?.id === f.id) p.move = null; log(p, "dates", `Milestone removed: ${f.name}`, { share: true, now: "auto" }); statusChanged(p); }
+// Work inside a removed milestone is never lost: it stays as a normal task.
+function dropMilestone(p, f) { const keep = f.tasks.length > 0 || logged(p.id, f.id) > 0; if (keep) Object.assign(f, { ms: false, color: null }); else p.phases = p.phases.filter((x) => x !== f); if (p.move?.id === f.id) p.move = null; shareHours(p); log(p, "dates", `Milestone removed: ${f.name}`, { share: true, now: "auto" }); statusChanged(p); return keep; }
 
 /* Moving a date. "tell" updates the client's page, "ask" waits for their yes, "me" keeps it private for now. */
 function moveDate(p, f, { due, how, why }) {
@@ -212,7 +221,7 @@ function takeBackMove(p) { log(p, "dates", `Took back the new date for ${p.move.
 
 /* Completing is always done by hand. Toggl only points out what is still open. */
 function openEnds(p) {
-  const left = mainTasks(p).reduce((n, f) => { const [a, b] = partsOf(f); return n + b - a; }, 0) + milestones(p).filter((f) => !f.task && f.status !== "done").length;
+  const left = p.phases.reduce((n, f) => { const [a, b] = partsOf(f); return n + b - a; }, 0);
   return { left, wait: extras(p.id).filter((i) => i.status === "waiting").length + requests(p.id).filter((r) => r.status === "draft").length, bill: round2(charges(p.id, true).reduce((a, l) => a + l.amt, 0)) };
 }
 function complete(p) {
@@ -222,10 +231,15 @@ function complete(p) {
 function reopen(p) { p.completed = null; log(p, "note", "Project opened again", { share: true, now: "auto" }); statusChanged(p); }
 const allDone = (p) => p.phases.length > 0 && p.phases.every((f) => f.status === "done");
 
-// One task for each milestone, sharing out the estimate the same way as the fee.
-function tasksFromMilestones(p) {
-  const L = milestones(p).filter((f) => !f.task), all = sumOf(L, "amount");
-  L.forEach((f) => { f.task = true; f.hours = Math.round((p.est || 40) * (f.part || (all ? f.amount / all : 1 / L.length)) * 2) / 2; f.tasks = (TEMPLATE.find((t) => t.name === f.name)?.tasks || []).map((t) => ({ t, done: false })).concat(f.tasks); });
+// The project estimate is shared between the milestones by amount, or evenly when they have none.
+function shareHours(p) {
+  const L = milestones(p).filter((f) => !f.extra), w = L.every((f) => f.amount) ? "amount" : L.every((f) => f.part) ? "part" : null, all = w ? sumOf(L, w) : L.length;
+  L.forEach((f) => (f.hours = Math.round(((num(p.est) * (w ? f[w] : 1)) / all) * 2) / 2));
+}
+// Brings a story saved before milestones and tasks were joined up to date.
+function tidy() {
+  S.projects.forEach((p) => { p.phases.forEach((f) => { delete f.task; if (f.ms && !f.color) f.color = freeHue(p); }); shareHours(p); });
+  if (S.ui.ms && !S.ui.ms.rows) S.ui.ms = null;
 }
 function setStatus(p, f, s, at = S.now) {
   const was = f.status; f.status = s; if (s === "done") f.tasks.forEach((t) => (t.done = true));
@@ -259,7 +273,6 @@ function sendRequest(r) {
   r.status = "sent"; r.sentAt = S.now;
   const inc = r.items.filter((i) => i.kind === "inc"), m = msOf(r), f = m || currentPhase(p);
   r.ms = m?.id || null;
-  if (f && (inc.length || r.items.some((i) => i.out === "gift"))) f.task = true;
   if (inc.length && f) {
     const n = m && roundOf(m);
     if (n?.left > 0) { m.open = true; r.round = n.next; }
@@ -284,7 +297,7 @@ function approve(id, name, how, agreed) {
   log(p, "extra", how === "added" ? `Extra work added: ${i.t}, ${money(i.price)}` : `${name} approved ${i.t}, ${money(i.price)}`, { who: how === "page" || !how ? name : "Sam", sub: how === "added" ? (i.agreed ? `Agreed: ${i.agreed}` : "No approval asked") : how === "call" ? "Agreed elsewhere, saved by Sam" : "Typed their name on the page", share: true, now: "always" });
   // It becomes a milestone, with a task to track its time. A project without milestones only gets the task.
   const hasMs = milestones(p).some((x) => !x.extra);
-  const f = entry({ id: i.id, ms: hasMs, task: true, name: i.t, hours: num(i.hours), due: i.due || addDays(today(), 6), amount: i.price, extra: i.id, tasks: /booking form/i.test(i.t) ? ["Form layout", "Send bookings to email", "Test a booking"].map((t) => ({ t, done: false })) : [] });
+  const f = entry({ id: i.id, ms: hasMs, color: hasMs ? freeHue(p) : null, name: i.t, hours: num(i.hours), due: i.due || addDays(today(), 6), amount: i.price, extra: i.id, tasks: /booking form/i.test(i.t) ? ["Form layout", "Send bookings to email", "Test a booking"].map((t) => ({ t, done: false })) : [] });
   const last = p.phases[p.phases.length - 1];
   if (hasMs && last?.status === "todo" && !i.due) { if (last.due < f.due) f.due = last.due; p.phases.splice(p.phases.length - 1, 0, f); } else p.phases.push(f);
   statusChanged(p);
@@ -411,11 +424,11 @@ const OTHER = [
 /* ---------- the eight steps of the story ---------- */
 const mainItem = () => S.requests.find((r) => r.id === "mail")?.items.find((i) => i.kind === "extra");
 const STEPS = [
-  { id: "agree", done: "The fee, milestones and tasks are saved. Next, Maya gets her link.", title: "Set the price and milestones", now: "2027-01-04T09:30",
+  { id: "agree", done: "The fee and milestones are saved, and they show in Tasks too. Next, Maya gets her link.", title: "Set the price and milestones", now: "2027-01-04T09:30",
     route: { page: "projects" },
-    goal: () => { const p = project("cafe"); return !!(p && milestones(p).length && mainTasks(p).length); },
-    hint: () => { const p = project("cafe"); return !p ? "Maya has signed the contract. Press New and create her project." : !hasFee(p) && !milestones(p).length ? "In Settings, edit Billable and choose a fixed fee of $2,000." : !milestones(p).length ? "Press Add milestone. Each one has a date and an amount. The template is quickest." : "Open Tasks and make one task for each milestone."; },
-    script: () => { const p = project("cafe") || newProject({ id: "cafe", name: "Café website", client: "Olive Café", est: 40 }); if (!milestones(p).length) { if (!hasFee(p)) setBilling(p, { kind: "fee", fee: 2000 }); fillMilestones(p); } if (!mainTasks(p).length) tasksFromMilestones(p); } },
+    goal: () => { const p = project("cafe"); return !!(p && milestones(p).length); },
+    hint: () => { const p = project("cafe"); return !p ? "Maya has signed the contract. Press New and create her project." : !hasFee(p) && !milestones(p).length ? "In Settings, edit Billable and choose a fixed fee of $2,000." : "Press Add milestone. Add as many as you need, or use the template."; },
+    script: () => { const p = project("cafe") || newProject({ id: "cafe", name: "Café website", client: "Olive Café", est: 40 }); if (!milestones(p).length) { if (!hasFee(p)) setBilling(p, { kind: "fee", fee: 2000 }); fillMilestones(p); } } },
   { id: "share", done: "Maya has her link. She can open it any time, and has nothing to sign.", title: "Send the client one link", now: "2027-01-04T10:00",
     route: { page: "project", id: "cafe", tab: "settings" },
     goal: () => !!project("cafe")?.page.live,
@@ -469,7 +482,7 @@ const base = () => {
 function smallJob() {
   const end = S.now, p = { id: "flyer", name: "Spring sale flyer", client: "books", color: "teal", est: 6, rate: 50, billing: "hourly", fee: 0, on: "2026-12-28", desc: "One flyer, print and web", completed: null, move: null, log: [], phases: [], page: { ...PAGE } };
   S.projects.push(p); S.now = "2026-12-28T10:00"; log(p, "note", "Project created"); setBilling(p, { kind: "fee", fee: 300 });
-  p.phases.push(entry({ id: "fl-design", task: true, name: "Flyer design", hours: 4, due: "2027-02-19", tasks: ["Sketch", "Colours", "Final layout"].map((t) => ({ t, done: false })) }), entry({ id: "fl-print", task: true, name: "Print files", hours: 2, due: "2027-02-24", tasks: ["Print version", "Web version"].map((t) => ({ t, done: false })) }));
+  p.phases.push(entry({ id: "fl-design", name: "Flyer design", hours: 4, due: "2027-02-19", tasks: ["Sketch", "Colours", "Final layout"].map((t) => ({ t, done: false })) }), entry({ id: "fl-print", name: "Print files", hours: 2, due: "2027-02-24", tasks: ["Print version", "Web version"].map((t) => ({ t, done: false })) }));
   S.now = "2026-12-28T10:20"; sendPage(p); S.now = "2026-12-29T09:00"; setStatus(p, p.phases[0], "doing"); p.phases[0].tasks[0].done = p.phases[0].tasks[1].done = true;
   S.entries.push({ id: "f0", p: "flyer", ph: "fl-design", t: "Sketch and colours", d: "2026-12-29", s: 9, h: 2 });
   S.now = "2026-12-30T15:00"; p.page.waiting = "Final sale prices"; sendPage(p);

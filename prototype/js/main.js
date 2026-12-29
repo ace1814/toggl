@@ -7,7 +7,10 @@ let lastKey = "", flashTimer;
 
 const PAGES = { timer: timerPage, projects: projectsPage, project: projectPage, tasks: tasksPage, clients: clientsPage, reports: reportsPage, invoices: invoicesPage, newinvoice: newInvoicePage, invoice: invoicePage, timeline: () => stub("Timeline"), members: () => stub("Members"), approvals: () => stub("Approvals"), timeoff: () => stub("Time off"), capacity: () => stub("Capacity"), expenses: expensesPage, extra: extraPage };
 
-const msDraft = (p, f) => { const last = milestones(p).map((x) => x.due).sort().pop() || ""; return f ? { id: f.id, name: f.name, due: f.due, rounds: String(f.rounds), amount: String(f.amount || ""), more: f.rounds > 0 } : { id: null, name: "", due: last ? addDays(last > today() ? last : today(), 7) : addDays(today(), 14), rounds: "0", amount: "", extra: false, how: "ask", agreed: "", hours: "", rate: String(p.rate || 50) }; };
+const msRow = (p, L = []) => { const last = [...milestones(p), ...L].map((x) => x.due).filter(Boolean).sort().pop() || ""; return { name: "", due: last ? addDays(last > today() ? last : today(), 7) : addDays(today(), 14), rounds: "0", amount: "", color: freeHue(p, L.map((x) => x.color)) }; };
+const msDraft = (p, f) => (f ? { id: f.id, rows: [{ name: f.name, due: f.due, rounds: String(f.rounds), amount: String(f.amount || ""), color: f.color }], more: f.rounds > 0 } : { id: null, rows: [msRow(p)], extra: false, how: "ask", agreed: "", hours: "", rate: String(p.rate || 50) });
+// The milestone form closes back to the tab it was opened from.
+const msClose = () => { const back = S.ui.ms?.back; S.ui.ms = null; if (back) S.route.tab = cur().last = back; else draw.show = ".x-mspanel"; };
 
 function draw() {
   const a = document.activeElement, mark = a && a !== document.body ? (a.id ? "#" + CSS.escape(a.id) : a.dataset?.a ? `[data-a="${a.dataset.a}"]` + (a.dataset.v !== undefined ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "") : "") : "";
@@ -30,6 +33,7 @@ function draw() {
   const form = S.ui.ms ? "ms" + S.ui.ms.id : S.ui.bill ? "bill" : "";
   if (form && form !== draw.form && !o) { const e = $(S.ui.ms ? ".x-msform" : ".x-money"); e?.closest("section").scrollIntoView({ block: "nearest" }); e?.querySelector("input")?.focus({ preventScroll: true }); }
   draw.form = form;
+  if (draw.focus) { $(draw.focus)?.focus(); draw.focus = null; }
   if (draw.show) { $(draw.show)?.scrollIntoView({ block: "nearest" }); draw.show = null; }
   lastKey = key; draw.dlg = !!S.ui.dialog;
   tick(); save();
@@ -55,16 +59,31 @@ const acts = {
   week(v) { S.ui.week = v || null; }, tview(v) { S.ui.tview = v; },
   pick(v) { const [p, ph] = v.split("|"), k = { p: p || null, ph: ph || null }; if (S.timer) Object.assign(S.timer, k); else S.ui.pick = { ...S.ui.pick, ...k }; S.ui.menu = null; },
   timer() { if (S.timer) { const h = (Date.now() - S.timer.at) / 36e5; stopTimer(); flash(`Logged ${hm(h)}`); } else { const k = S.ui.pick || {}; startTimer(k.t || (k.ph ? phaseName(project(k.p), k.ph) : ""), k.p || null, k.ph || null); S.ui.pick = null; } },
-  track(v) { startTimer(phaseName(cur(), v), S.route.id, v); go("timer"); },
+  track(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id); startTimer(k ? f.tasks[+k].t : f.name, S.route.id, id); go("timer"); },
   startitem(v) { const { i, p } = findItem(v); startTimer(i.t, p.id, i.id); S.pop = null; S.notes.forEach((n) => (n.read = n.item === v || n.read)); go("timer"); },
   plan(v) { const { p } = findItem(v); S.pop = null; go("project", p.id, "tasks"); openDialog("move|" + v); },
-  task(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id), t = f.tasks[+k]; t.done = !t.done; if (t.done && f.status === "todo") setStatus(cur(), f, "doing"); statusChanged(cur()); },
+  task(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id), t = f.tasks[+k]; t.done = !t.done; if (t.done && f.status === "todo") setStatus(cur(), f, "doing"); if (!t.done && f.status === "done") setStatus(cur(), f, "doing"); statusChanged(cur()); },
   status(v) { const [id, s] = v.split("|"), p = cur(); setStatus(p, p.phases.find((f) => f.id === id), s); S.ui.menu = null; if (p.page.live && p.phases.find((f) => f.id === id).ms) flash(p.page.mode === "auto" ? `${contact(p)}’s page is updated too` : `${contact(p)} sees this when you update the page`); },
   round(v) { const p = cur(), f = p.phases.find((x) => x.id === v); roundDone(p, f); flash(`${f.used} of ${f.rounds} rounds used on ${f.name}`); },
-  quiet(v) { cur().quiet = v; }, mstasks(v) { tasksFromMilestones(project(v)); },
-  msadd() { S.ui.ms = msDraft(cur()); }, msedit(v) { S.ui.ms = msDraft(cur(), cur().phases.find((f) => f.id === v)); }, mscancel() { S.ui.ms = null; },
-  msfill(v) { fillMilestones(project(v)); S.ui.ms = null; draw.show = ".x-mspanel"; }, msdrop(v) { const p = cur(); dropMilestone(p, p.phases.find((f) => f.id === v)); S.ui.ms = null; flash("Milestone removed"); },
-  mssave() { const e = S.ui.ms, p = cur(); if (!e.due) { flash("Pick a due date first."); return false; } if (e.id) editMilestone(p, p.phases.find((f) => f.id === e.id), e); else if (e.extra) { const r = { id: uid(), p: p.id, how: e.how, agreed: e.agreed, source: "Added by you", status: "draft", at: S.now, text: e.name, items: [Object.assign(newItem(cap(e.name.trim()), p), { kind: "extra", hours: e.hours, rate: e.rate, due: e.due })] }; S.requests.unshift(r); if (e.how === "ask" && !p.page.live) sendPage(p); sendRequest(r); S.ui.ms = null; if (e.how === "ask") copy(compose(r), `Copied. Paste it to ${contact(p)}. It becomes a milestone when they approve.`); else flash("Extra work added, on top of the price"); return; } else newMilestone(p, e); S.ui.ms = null; draw.show = ".x-mspanel"; if (p.page.live) flash(pending(p).length ? `Saved. ${contact(p)} sees the change when you update the page.` : "Saved"); },
+  quiet(v) { cur().quiet = v; },
+  msadd() { S.ui.ms = msDraft(cur()); }, msedit(v) { S.ui.ms = msDraft(cur(), cur().phases.find((f) => f.id === v)); }, mscancel() { msClose(); },
+  msfill(v) { fillMilestones(project(v)); msClose(); }, msdrop(v) { const p = cur(); const kept = dropMilestone(p, p.phases.find((f) => f.id === v)); S.ui.ms = null; flash(kept ? "Milestone removed. Its work is still in Tasks." : "Milestone removed"); },
+  mssave() {
+    const e = S.ui.ms, p = cur(), L = e.rows.filter((r) => r.name.trim()), one = L[0];
+    if (L.some((r) => !r.due)) { flash("Pick a due date first."); return false; }
+    if (e.extra) {
+      const r = { id: uid(), p: p.id, how: e.how, agreed: e.agreed, source: "Added by you", status: "draft", at: S.now, text: one.name, items: [Object.assign(newItem(cap(one.name.trim()), p), { kind: "extra", hours: e.hours, rate: e.rate, due: one.due })] };
+      S.requests.unshift(r); if (e.how === "ask" && !p.page.live) sendPage(p); sendRequest(r); msClose();
+      return void (e.how === "ask" ? copy(compose(r), `Copied. Paste it to ${contact(p)}. It becomes a milestone when they approve.`) : flash("Extra work added, on top of the price"));
+    }
+    if (e.id) editMilestone(p, p.phases.find((f) => f.id === e.id), one); else addMilestones(p, L);
+    msClose(); if (p.page.live) flash(pending(p).length ? `Saved. ${contact(p)} sees the change when you update the page.` : "Saved");
+  },
+  msrow() { const L = S.ui.ms.rows; L.push(msRow(cur(), L)); draw.focus = `#m-name-${L.length - 1}`; }, msunrow(v) { S.ui.ms.rows.splice(+v, 1); draw.focus = `#m-name${v > 1 ? `-${v - 1}` : ""}`; },
+  msnew() { const p = cur(); S.route.tab = p.last = "settings"; S.ui = { ms: { ...msDraft(p), back: "tasks" } }; },
+  fold(v) { const f = cur().phases.find((x) => x.id === v); f.shown = !isOpen(f); if (!f.shown && S.ui.add?.id === v) S.ui.add = null; },
+  addtask(v) { cur().phases.find((x) => x.id === v).shown = true; S.ui.add = { id: v, t: "", h: "" }; draw.focus = "#t-name"; }, adddone() { S.ui.add = null; },
+  rmtask(v) { const [id, k] = v.split("|"), p = cur(); p.phases.find((x) => x.id === id).tasks.splice(+k, 1); statusChanged(p); },
   msmore() { S.ui.ms.more = !S.ui.ms.more; }, msextra() { S.ui.ms.extra = !S.ui.ms.extra; }, mshow(v) { S.ui.ms.how = v; },
   msinvoice(v) { const p = cur(); go("newinvoice"); S.ui.inv = { step: 2, p: p.id, skip: charges(p.id, true).filter((l) => l.id !== v && !l.of).map((l) => l.id) }; },
   billedit() { const p = cur(); S.ui.bill = { kind: hasFee(p) || p.id === "cafe" ? "fee" : p.billing, fee: String(p.fee || (p.id === "cafe" ? 2000 : "")), rate: String(p.rate) }; }, billkind(v) { S.ui.bill.kind = v; }, billcancel() { S.ui.bill = null; },
@@ -112,7 +131,11 @@ function openDialog(name) {
 const bad = (err, msg) => { Object.assign(S.ui.dialog, { err, msg }); };
 const submits = {
   createproject() { const v = S.ui.dialog.v; if (!v.name.trim()) return bad("name", "Give the project a name."); const p = newProject({ ...v, id: project("cafe") || /^northpath/i.test(v.client.trim()) ? null : "cafe" }); go("project", p.id, "settings"); },
-  createphase() { const v = S.ui.dialog.v, p = cur(); if (!v.name.trim()) return bad("name", "Give the task a name."); if (!v.due) return bad("due", "Pick a date."); p.phases.push(entry({ id: uid(), task: true, name: v.name.trim(), hours: num(v.hours), due: v.due })); S.ui.dialog = null; },
+  createphase() { const v = S.ui.dialog.v, p = cur(); if (!v.name.trim()) return bad("name", "Give the task a name."); if (!v.due) return bad("due", "Pick a date."); p.phases.push(entry({ id: uid(), name: v.name.trim(), hours: num(v.hours), due: v.due })); S.ui.dialog = null; },
+  addtask(id) {
+    const { t, h } = S.ui.add, p = cur(), f = p.phases.find((x) => x.id === id); draw.focus = "#t-name"; if (!t.trim()) return;
+    f.tasks.push({ t: t.trim(), done: false, hours: num(h) }); statusChanged(p); S.ui.add = { id, t: "", h: "" };
+  },
   savemove(id) {
     const { due, how, why } = S.ui.dialog.v, p = cur(), f = p.phases.find((x) => x.id === id), was = f.due, seen = p.page.live && (f.ms || f.extra);
     if (!due) return bad("due", "Pick a date.");
@@ -140,12 +163,18 @@ document.addEventListener("input", (e) => {
   const m = e.target.dataset?.m; if (!m) return;
   const path = m.split("."), root = path.shift(); let o = { req: req(), proj: cur(), ui: S.ui }[root]; const k = path.pop();
   if (root === "ui" && path[0] === "pick" && S.timer) o = S.timer; else for (const x of path) o = o[x] ??= {};
-  o[k] = e.target.value;
+  o[k] = e.target.value; if (m === "proj.est") shareHours(o);
   if (o.err) { o.err = null; return draw(); }
   // Redraw while typing only where a total, a button or a preview depends on it.
-  if (/\.(hours|rate|disc|rounds|fee|amount)$|^proj\.|dialog\.v\.due|ui\.ms\.name|^req\.(p|ms)$/.test(m)) draw(); else save();
+  if (/\.(hours|rate|disc|rounds|fee|amount)$|^proj\.|dialog\.v\.due|ui\.ms\.rows\.\d+\.name|^req\.(p|ms)$/.test(m)) draw(); else save();
 });
 document.addEventListener("keydown", (e) => {
+  // Enter in a milestone's name moves to the next one, so a list can be typed in one go.
+  if (e.key === "Enter" && /^m-name/.test(e.target.id) && !S.ui.ms.id && !S.ui.ms.extra) {
+    e.preventDefault(); const L = S.ui.ms.rows, k = +(e.target.id.split("-")[2] || 0); if (!L[k].name.trim()) return;
+    if (L[k + 1]) draw.focus = `#m-name-${k + 1}`; else acts.msrow(); return draw();
+  }
+  if (e.key === "Escape" && S.ui.add && !S.ui.dialog && !S.ui.sheet) { S.ui.add = null; return draw(); }
   if (e.key === "Escape") { if (S.ui.dialog || S.ui.sheet) closeSheet(); else if (S.ui.menu || S.ui.steps || S.ui.side) S.ui.menu = S.ui.steps = S.ui.side = null; else return; draw(); }
 });
 addEventListener("hashchange", () => { const n = STEPS.findIndex((s) => "#" + s.id === location.hash); if (n >= 0 && n !== S.step) { goStep(n); draw(); } });
@@ -158,7 +187,7 @@ new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: [
 const start = (d) => {
   let old = d && d.v === 4 ? d : null;
   if (!old) try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 4) old = s; } catch {}
-  S = old || base();
+  S = old || base(); tidy();
   const n = STEPS.findIndex((s) => "#" + s.id === location.hash);
   if (n >= 0 && n !== S.step) goStep(n);
   draw();

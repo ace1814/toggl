@@ -12,7 +12,8 @@ Extra work copies how Expenses already works, so there is no new kind of page to
 
 - **Bill, Extra work:** every request from every client in one list, one step before Invoices.
 - **Project, Billable:** the price stays where Toggl already keeps it, as an hourly rate or a fixed fee.
-- **Project, Milestones:** Toggl's name and due date, plus an optional amount and a switch that marks a milestone as extra work. A limit on rounds of changes is under More options, off by default.
+- **Project, Milestones:** Toggl's name and due date, plus an optional amount and a switch that marks a milestone as extra work. A limit on rounds of changes is under More options, off by default. Several can be added at once, and each gets its own colour.
+- **Project, Tasks:** each milestone shows here as soon as it's created, with its tasks folded inside.
 - **Extra work:** it becomes a milestone tagged Extra, or a task tagged Extra in a project without milestones. Its price goes on top of the fee. Approval is a choice each time.
 - **Project, Timeline, Log:** every decision, date and amount, with who and when. Private entries are marked, and the client sees only the shared ones.
 - **Late warnings:** only the freelancer is told. A date can be updated, sent for approval, or kept private.

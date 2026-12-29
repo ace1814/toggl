@@ -7,7 +7,7 @@ let lastKey = "", flashTimer;
 
 const PAGES = { timer: timerPage, projects: projectsPage, project: projectPage, tasks: tasksPage, clients: clientsPage, reports: reportsPage, invoices: invoicesPage, newinvoice: newInvoicePage, invoice: invoicePage, timeline: () => stub("Timeline"), members: () => stub("Members"), approvals: () => stub("Approvals"), timeoff: () => stub("Time off"), capacity: () => stub("Capacity"), expenses: expensesPage, extra: extraPage };
 
-const msDraft = (p, f) => { const n = milestones(p).filter((x) => !x.extra).length; return f ? { id: f.id, name: f.name, due: f.due, rounds: String(f.rounds), amount: String(f.amount || "") } : { id: null, name: "", due: addDays(today(), 14 * (n + 1)), rounds: "2", amount: "" }; };
+const msDraft = (p, f) => { const last = milestones(p).map((x) => x.due).sort().pop() || ""; return f ? { id: f.id, name: f.name, due: f.due, rounds: String(f.rounds), amount: String(f.amount || ""), more: f.rounds > 0 } : { id: null, name: "", due: last ? addDays(last > today() ? last : today(), 7) : addDays(today(), 14), rounds: "0", amount: "", extra: false, how: "ask", agreed: "", hours: "", rate: String(p.rate || 50) }; };
 
 function draw() {
   const a = document.activeElement, mark = a && a !== document.body ? (a.id ? "#" + CSS.escape(a.id) : a.dataset?.a ? `[data-a="${a.dataset.a}"]` + (a.dataset.v !== undefined ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "") : "") : "";
@@ -58,22 +58,29 @@ const acts = {
   track(v) { startTimer(phaseName(cur(), v), S.route.id, v); go("timer"); },
   startitem(v) { const { i, p } = findItem(v); startTimer(i.t, p.id, i.id); S.pop = null; S.notes.forEach((n) => (n.read = n.item === v || n.read)); go("timer"); },
   plan(v) { const { p } = findItem(v); S.pop = null; go("project", p.id, "tasks"); openDialog("move|" + v); },
-  task(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id), t = f.tasks[+k]; t.done = !t.done; if (t.done && f.status === "todo") f.status = "doing"; statusChanged(cur()); },
+  task(v) { const [id, k] = v.split("|"), f = cur().phases.find((x) => x.id === id), t = f.tasks[+k]; t.done = !t.done; if (t.done && f.status === "todo") setStatus(cur(), f, "doing"); statusChanged(cur()); },
   status(v) { const [id, s] = v.split("|"), p = cur(); setStatus(p, p.phases.find((f) => f.id === id), s); S.ui.menu = null; if (p.page.live && p.phases.find((f) => f.id === id).ms) flash(p.page.mode === "auto" ? `${contact(p)}’s page is updated too` : `${contact(p)} sees this when you update the page`); },
   round(v) { const p = cur(), f = p.phases.find((x) => x.id === v); roundDone(p, f); flash(`${f.used} of ${f.rounds} rounds used on ${f.name}`); },
   quiet(v) { cur().quiet = v; }, mstasks(v) { tasksFromMilestones(project(v)); },
   msadd() { S.ui.ms = msDraft(cur()); }, msedit(v) { S.ui.ms = msDraft(cur(), cur().phases.find((f) => f.id === v)); }, mscancel() { S.ui.ms = null; },
   msfill(v) { fillMilestones(project(v)); S.ui.ms = null; draw.show = ".x-mspanel"; }, msdrop(v) { const p = cur(); dropMilestone(p, p.phases.find((f) => f.id === v)); S.ui.ms = null; flash("Milestone removed"); },
-  mssave() { const e = S.ui.ms, p = cur(); if (!e.due) { flash("Pick a due date first."); return false; } if (e.id) editMilestone(p, p.phases.find((f) => f.id === e.id), e); else changeTerms(p, () => addMilestone(p, e)); S.ui.ms = null; draw.show = ".x-mspanel"; if (p.page.live) flash(pending(p).length ? `Saved. ${contact(p)} sees the change when you update the page.` : "Saved"); },
+  mssave() { const e = S.ui.ms, p = cur(); if (!e.due) { flash("Pick a due date first."); return false; } if (e.id) editMilestone(p, p.phases.find((f) => f.id === e.id), e); else if (e.extra) { const r = { id: uid(), p: p.id, how: e.how, agreed: e.agreed, source: "Added by you", status: "draft", at: S.now, text: e.name, items: [Object.assign(newItem(cap(e.name.trim()), p), { kind: "extra", hours: e.hours, rate: e.rate, due: e.due })] }; S.requests.unshift(r); if (e.how === "ask" && !p.page.live) sendPage(p); sendRequest(r); S.ui.ms = null; if (e.how === "ask") copy(compose(r), `Copied. Paste it to ${contact(p)}. It becomes a milestone when they approve.`); else flash("Extra work added, on top of the price"); return; } else newMilestone(p, e); S.ui.ms = null; draw.show = ".x-mspanel"; if (p.page.live) flash(pending(p).length ? `Saved. ${contact(p)} sees the change when you update the page.` : "Saved"); },
+  msmore() { S.ui.ms.more = !S.ui.ms.more; }, msextra() { S.ui.ms.extra = !S.ui.ms.extra; }, mshow(v) { S.ui.ms.how = v; },
+  msinvoice(v) { const p = cur(); go("newinvoice"); S.ui.inv = { step: 2, p: p.id, skip: charges(p.id, true).filter((l) => l.id !== v && !l.of).map((l) => l.id) }; },
   billedit() { const p = cur(); S.ui.bill = { kind: hasFee(p) || p.id === "cafe" ? "fee" : p.billing, fee: String(p.fee || (p.id === "cafe" ? 2000 : "")), rate: String(p.rate) }; }, billkind(v) { S.ui.bill.kind = v; }, billcancel() { S.ui.bill = null; },
   billsave() { setBilling(cur(), S.ui.bill); S.ui.bill = null; },
-  dialog: (v) => openDialog(v), close: closeSheet, dgtell() { S.ui.dialog.v.tell = !S.ui.dialog.v.tell; },
-  newreq(v) { const r = { id: uid(), p: v || (S.projects.find((p) => milestones(p).length) || S.projects[0]).id, source: "Added by you", status: "draft", at: S.now, items: [], text: S.step === 6 && !STEPS[6].goal() ? "so sorry, last one I promise!! we changed two dishes, can you swap those photos? we open saturday" : "" }; S.requests.unshift(r); S.ui.sheet = { kind: "sort", id: r.id, page: "list" }; },
+  dialog: (v) => openDialog(v), close: closeSheet, dghow(v) { S.ui.dialog.v.how = v; },
+  small() { S.view = "you"; go("project", "flyer", "tasks"); }, tl(v) { S.tl = v; }, logkind(v) { S.ui.lk = v; }, copylog() { const p = cur(); copy(logOf(p).map((e) => `${dFull(e.at)} ${clock(+e.at.slice(11, 13) + e.at.slice(14, 16) / 60)}  ${e.t}${e.sub ? ` (${e.sub})` : ""}. ${e.who}`).join("\n"), "Log copied"); return false; },
+  moveok() { const p = cur(); answerMove(p, true, "Sam"); flash("Saved in the log as agreed elsewhere"); }, moveback() { takeBackMove(cur()); flash("Taken back. The date stays as it was."); },
+  gotit() { const p = cur(); gotIt(p); flash("Saved in the log"); }, reopen() { reopen(cur()); }, showpct() { cur().page.pct = !cur().page.pct; }, showhist() { cur().page.hist = !cur().page.hist; },
+  newreq(v) { const r = { id: uid(), p: v || (S.projects.find((p) => milestones(p).length) || S.projects[0]).id, how: "ask", source: "Added by you", status: "draft", at: S.now, items: [], text: S.step === 6 && !STEPS[6].goal() ? "so sorry, last one I promise!! we changed two dishes, can you swap those photos? we open saturday" : "" }; S.requests.unshift(r); S.ui.sheet = { kind: "sort", id: r.id, page: "list" }; },
   sort(v) { S.ui.sheet = { kind: "sort", id: v, page: "list" }; },
   split(v) { const r = req(), p = project(r.p); let L = r.text.split(/\n+/).map((t) => t.replace(/^[\s•*–-]+/, "").trim()).filter(Boolean); if (L.length === 1) { const m = [...L[0].matchAll(/\b(?:can|could|would) (?:you|we) (?:please |also )?([^?.!]+)/gi)].map((x) => x[1].trim()); if (m.length) L = m; } if (!L.length) { flash("Type or paste what they asked for first."); return false; } r.items = L.slice(0, 12).map((t) => newItem(cap(t).slice(0, 80), p)); },
   additem() { const r = req(); r.items.push(newItem("New request", project(r.p))); },
   drop(v) { const r = req(); r.items = r.items.filter((i) => i.id !== v); },
   kind(v) { const [id, k] = v.split("|"); findItem(id).i.kind = k; }, out(v) { const [id, k] = v.split("|"); findItem(id).i.out = k; }, why(v) { const [id, k] = v.split("|"); findItem(id).i.why = k; },
+  how(v) { const r = req(); r.how = v; r.msg = compose(r); },
+  additem2() { const r = req(), p = project(r.p); sendRequest(r); S.ui.sheet = null; flash(p.page.live ? `Added. ${contact(p)} can see it on the page.` : "Added to the project"); },
   tomsg() { const r = req(); r.msg = compose(r); S.ui.sheet.page = "message"; }, sheetpage(v) { S.ui.sheet.page = v; },
   saveprivate() { sendRequest(req()); S.ui.sheet = null; flash("Saved. Only you can see it."); },
   send() { const r = req(), p = project(r.p); if (!p.page.live) sendPage(p); sendRequest(r); S.ui.sheet = null; copy(r.msg, `Copied. Paste it to ${contact(p)}. The page shows it now.`); },
@@ -81,32 +88,41 @@ const acts = {
   reply(v) { const t = (S.ui.sheet.reply || "").trim(); if (!t) return false; ask(v, "you", t); S.ui.sheet.reply = ""; flash("Your reply is on the page"); },
   editprice(v) { const { i } = findItem(v); S.ui.sheet.edit = { hours: i.hours, rate: i.rate, disc: i.disc }; },
   reprice(v) { const { p } = findItem(v); reprice(v, S.ui.sheet.edit); S.ui.sheet = { kind: "detail", id: v }; flash(`The new price is on ${contact(p)}’s page`); },
-  call(v) { const { p } = findItem(v); approve(v, contact(p), "call"); flash("Approved on a call. The date is saved and shows on the page."); },
-  view(v) { S.view = v; S.ui = {}; hush(); }, copylink() { copy("https://" + pageLink(cur()), "Link copied"); return false; },
+  call(v) { const { p } = findItem(v); approve(v, contact(p), "call"); flash("Saved as agreed elsewhere, with today’s date"); },
+  view(v) { if (v === "maya") { const p = S.route.page === "project" ? cur() : null; if (p) S.cp = p.id; const q = project(S.cp); if (q?.page.live && !q.page.seen) { q.page.seen = true; log(q, "note", `${contact(q)} opened the page`, { who: contact(q) }); } } S.view = v; S.ui = {}; hush(); }, copylink() { copy("https://" + pageLink(cur()), "Link copied"); return false; },
   updatepage() { sendPage(cur()); flash(`${contact(cur())}’s page is up to date`); }, mode(v) { cur().page.mode = v; }, showtasks() { cur().page.tasks = !cur().page.tasks; },
   newinvoice(v) { go("newinvoice"); S.ui.inv = { step: v ? 2 : 1, p: v || (charges("cafe").length ? "cafe" : null) }; S.ui.inv.skip = notReady(S.ui.inv.p); }, invp(v) { S.ui.inv.p = v; S.ui.inv.skip = notReady(v); }, invstep(v) { S.ui.inv.step = +v; },
   tick(v) { const k = S.ui.inv.skip, n = k.indexOf(v); n < 0 ? k.push(v) : k.splice(n, 1); },
   invmake() { const { p, skip } = S.ui.inv, v = makeInvoice(p, skip); go("invoice", v.id); }, invoice: (v) => go("invoice", v),
-  final(v) { S.invoices.find((x) => x.id === v).status = "Final"; }, paid(v) { S.invoices.find((x) => x.id === v).status = "Paid"; },
-  note(v) { const n = S.notes.find((x) => x.id === v); n.read = true; S.pop = null; go("extra"); S.ui.sheet = { kind: "detail", id: n.item }; },
+  final(v) { setInvoice(S.invoices.find((x) => x.id === v), "Final"); }, paid(v) { setInvoice(S.invoices.find((x) => x.id === v), "Paid"); },
+  note(v) { const n = S.notes.find((x) => x.id === v); n.read = true; S.pop = null; if (n.p) return go("project", n.p, "tasks"); go("extra"); S.ui.sheet = { kind: "detail", id: n.item }; },
   pop() { const n = S.notes.find((x) => x.id === S.pop); if (n) n.read = true; S.pop = null; },
   steps() { S.ui.steps = !S.ui.steps; }, marks() { S.marks = !S.marks; }, jump(v) { hush(); goStep(+v); },
   cl(v) { const [id, mode] = v.split("|"); S.ui.cl = mode ? { id, mode, name: "", q: "" } : null; },
   "cl-later": (v) => decide(v, "later"), "cl-skip": (v) => decide(v, "skipped"), "cl-again"(v) { findItem(v).i.status = "waiting"; },
-  "cl-right"() { project("cafe").confirmed = { by: "Maya", at: S.now }; },
+  "cl-move"(v) { const p = project(S.cp); answerMove(p, v === "yes", contact(p)); }, "cl-log"() { S.ui.clall = !S.ui.clall; },
 };
 // Milestones that aren’t finished start unticked.
 function notReady(p) { return p ? charges(p, true).filter((l) => l.fee && !l.ready).map((l) => l.id) : []; }
 function openDialog(name) {
   const [k, id] = name.split("|"), p = cur();
-  const v = k === "project" ? (project("cafe") || id === "north" ? { name: "", client: S.clients.find((c) => c.id === id)?.name || "", est: "" } : { name: "Café website", client: "Olive Café", est: "40" }) : k === "phase" ? { name: "", hours: "", due: addDays(today(), 7) } : k === "move" ? { due: p.phases.find((f) => f.id === id).due, tell: false } : { msg: `Hi ${contact(p)},\n\nHere’s everything we agreed. You can also check progress here any time: ${pageLink(p)}` };
+  const v = k === "project" ? (project("cafe") || id === "north" ? { name: "", client: S.clients.find((c) => c.id === id)?.name || "", est: "" } : { name: "Café website", client: "Olive Café", est: "40" }) : k === "phase" ? { name: "", hours: "", due: addDays(today(), 7) } : k === "move" ? { due: p.phases.find((f) => f.id === id).due, how: "tell", why: "" } : k === "complete" ? {} : k === "note" ? { note: "", how: "me" } : { msg: `Hi ${contact(p)},\n\nHere’s the page for our project. You can check progress here any time: ${pageLink(p)}` };
   S.ui.dialog = { name, v };
 }
 const bad = (err, msg) => { Object.assign(S.ui.dialog, { err, msg }); };
 const submits = {
   createproject() { const v = S.ui.dialog.v; if (!v.name.trim()) return bad("name", "Give the project a name."); const p = newProject({ ...v, id: project("cafe") || /^northpath/i.test(v.client.trim()) ? null : "cafe" }); go("project", p.id, "settings"); },
   createphase() { const v = S.ui.dialog.v, p = cur(); if (!v.name.trim()) return bad("name", "Give the task a name."); if (!v.due) return bad("due", "Pick a date."); p.phases.push(entry({ id: uid(), task: true, name: v.name.trim(), hours: num(v.hours), due: v.due })); S.ui.dialog = null; },
-  savemove(id) { const { due, tell } = S.ui.dialog.v, p = cur(); if (!due) return bad("due", "Pick a date."); const f = p.phases.find((x) => x.id === id), was = f.due; f.due = due; S.ui.dialog = null; if (tell) sendPage(p); flash(was === due ? "Date kept" : tell ? `Moved, and ${contact(p)}’s page is updated` : p.page.live && f.ms ? `Moved. ${contact(p)} sees the new date when you update the page.` : "Moved"); },
+  savemove(id) {
+    const { due, how, why } = S.ui.dialog.v, p = cur(), f = p.phases.find((x) => x.id === id), was = f.due, seen = p.page.live && (f.ms || f.extra);
+    if (!due) return bad("due", "Pick a date.");
+    S.ui.dialog = null; if (S.pop && S.notes.find((n) => n.id === S.pop)?.kind === "late") S.pop = null;
+    if (due === was) return flash("Date kept");
+    moveDate(p, f, { due, how: seen ? how : "me", why });
+    flash(!seen ? "Moved" : how === "ask" ? `Asked. The date stays ${dShort(was)} until ${contact(p)} approves.` : how === "tell" ? `Moved, and ${contact(p)}’s page is updated` : `Moved. ${contact(p)} sees it when you update the page.`);
+  },
+  completeproject() { const p = cur(); complete(p); S.ui.dialog = null; flash("Project completed"); },
+  addnote() { const { note, how } = S.ui.dialog.v, p = cur(); if (!note.trim()) return bad("note", "Write something first."); log(p, "note", note.trim(), { share: how === "both", now: "always" }); S.ui.dialog = null; },
   sharepage() { const p = cur(), m = S.ui.dialog.v.msg; sendPage(p); S.ui.dialog = null; copy(m, `Copied. Paste it to ${contact(p)}. The page is live.`); },
   "cl-approve"(id) { const n = (S.ui.cl.name || "").trim(); if (!n) { S.ui.cl.err = 1; return; } approve(id, n); S.ui.cl = null; },
   "cl-ask"(id) { const q = (S.ui.cl.q || "").trim(); if (!q) return; ask(id, "client", q); S.ui.cl = null; flash("Sam gets your question"); },
@@ -140,8 +156,8 @@ new ResizeObserver(() => root.style.setProperty("--bar", bar.offsetHeight + "px"
 new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); dark.addEventListener("change", theme); theme();
 
 const start = (d) => {
-  let old = d && d.v === 3 ? d : null;
-  if (!old) try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) old = s; } catch {}
+  let old = d && d.v === 4 ? d : null;
+  if (!old) try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 4) old = s; } catch {}
   S = old || base();
   const n = STEPS.findIndex((s) => "#" + s.id === location.hash);
   if (n >= 0 && n !== S.step) goStep(n);

@@ -1,6 +1,6 @@
 # Extra work: a concept for Toggl
 
-A clickable prototype of one idea for freelancers who use Toggl. A client asks for something new, the freelancer marks it as included or extra, the client says yes from a link, and the approved work lands on the invoice.
+A clickable prototype of one idea for freelancers who use Toggl. A client asks for something new, the freelancer marks it as included or extra, asks for approval or just adds it, and it lands on the invoice. One link shows the client how the project is going, and a log records every decision.
 
 **Try it:** https://extra-work-concept.reacharpit1801.workers.dev
 
@@ -12,11 +12,16 @@ Extra work copies how Expenses already works, so there is no new kind of page to
 
 - **Bill, Extra work:** every request from every client in one list, one step before Invoices.
 - **Project, Billable:** the price stays where Toggl already keeps it, as an hourly rate or a fixed fee.
-- **Project, Milestones:** Toggl's name and due date, plus two new optional fields, rounds of changes and amount. A request belongs to a milestone, and its rounds say what is included.
-- **After a yes:** the extra becomes a milestone tagged Extra, with its own task. Its price goes on top of the fee.
+- **Project, Milestones:** Toggl's name and due date, plus an optional amount and a switch that marks a milestone as extra work. A limit on rounds of changes is under More options, off by default.
+- **Extra work:** it becomes a milestone tagged Extra, or a task tagged Extra in a project without milestones. Its price goes on top of the fee. Approval is a choice each time.
+- **Project, Timeline, Log:** every decision, date and amount, with who and when. Private entries are marked, and the client sees only the shared ones.
+- **Late warnings:** only the freelancer is told. A date can be updated, sent for approval, or kept private.
+- **Complete project:** always done by hand, after a short check of what is still open.
 - **Project, Settings:** "Add extra work" sits under "Add expense".
-- **Project header:** a Client page button beside Invite.
+- **Project header:** a Client page button beside Invite. The page shows progress from finished tasks, and there is nothing to sign.
 - **Invoices, Uninvoiced work:** finished milestones, approved extras and gifts wait here. The fee is charged by ticking milestones.
+
+Two ways of working are built: a project with milestones (the café website) and a small job without them (the spring sale flyer). Hourly projects and monthly retainers come later.
 
 Press "Show what's new" in the prototype to see these parts outlined.
 
